@@ -9,7 +9,7 @@ import { formatMoneyUnits, percentageOf, toMoneyUnits } from "@/lib/finance/mone
 export type ProjectRow={id:string;name:string;description:string|null;reference_code:string|null;status:"active"|"on_hold"|"completed"|"archived";budget_amount:number|string|null;currency:string;start_date:string|null;end_date:string|null;created_at:string};
 export type ProjectTransaction={project_id:string|null;kind:string;amount:number|string;currency:string;review_status:string;is_internal_transfer:boolean};
 type Draft={name:string;description:string;reference_code:string;status:ProjectRow["status"];budget_amount:string;currency:string;start_date:string;end_date:string};
-const empty:Draft={name:"",description:"",reference_code:"",status:"active",budget_amount:"",currency:"USD",start_date:"",end_date:""};
+const empty:Draft={name:"",description:"",reference_code:"",status:"active",budget_amount:"",currency:"AED",start_date:"",end_date:""};
 const fmt=(v:bigint|null,c:string)=>v===null?"No budget":formatMoneyUnits(v,c);
 
 export function ProjectsManager({workspaceId,userId,initialProjects,transactions,canEdit,canDelete}:{workspaceId:string;userId:string;initialProjects:ProjectRow[];transactions:ProjectTransaction[];canEdit:boolean;canDelete:boolean}) {
