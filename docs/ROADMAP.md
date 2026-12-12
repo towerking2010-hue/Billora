@@ -10,13 +10,13 @@
 
 ## Phase 1 — Real application foundation
 - [x] Add Supabase client/session foundation and environment template
-- [ ] Configure a real Supabase project and verify environment
+- [x] Configure the live Billora Supabase project and server/browser environment variables
 - [x] Add email/password sign-up, sign-in and password-reset request UI
 - [x] Add automatic personal workspace creation on user registration
 - [ ] Verify email confirmation and full auth flow against a configured Supabase project
 - [x] Business workspace creation and invitation flow (new-user invitations; existing-user invitation delivery still needs an email workflow)
 - [x] Add initial PostgreSQL schema and workspace-scoped RLS policies
-- [ ] Run migrations 0001–0017 and test tenant isolation against a live Supabase project
+- [x] Apply and record live migrations 0002–0018 (0001 baseline already existed); tenant-isolation testing remains open
 - [x] Add secure SSR session refresh and profile foundation
 - [x] Profile editing, workspace selection and team settings UI
 - [ ] Production session review
@@ -86,7 +86,7 @@
 - [ ] Security testing and independent review
 - [ ] Backup and restore validation
 - [ ] Load, mobile, accessibility and cross-browser testing
-- [ ] Production deployment and monitoring
+- [ ] Production deployment and monitoring — deployment build is passing; end-to-end runtime validation remains open
 
 ## Release gates
 No phase is considered complete merely because its UI exists. Each feature needs working persistence, authorization, error handling, tests and documented setup. Never describe Gmail, bank connectivity, document permanence or report accuracy as production-ready until the corresponding integration and security checks pass.
