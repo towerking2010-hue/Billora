@@ -22,7 +22,7 @@ GMAIL_TOKEN_ENCRYPTION_KEY=
 Generate a 32-byte encryption key and base64-encode it, for example with `openssl rand -base64 32`. The key encrypts OAuth refresh tokens using AES-256-GCM. Keep it in your hosting provider's encrypted environment-variable store, back it up securely, and never commit it.
 
 ## What sync currently does
-- Searches recent Gmail messages for financial keywords (up to 300 messages per sync (three pages of 100), then incremental searches from the last sync date).
+- Searches recent Gmail messages for financial keywords (up to 25 messages per batch, with a saved page cursor so users can continue subsequent batches; later syncs search incrementally from the previous sync date).
 - Stores sender/subject/date/snippet and plain-text email body evidence for review.
 - Saves meaningful email bodies as private searchable text documents, which can also be sent through the AI extraction workflow.
 - Imports supported PDF, JPEG, PNG, WebP, CSV and Excel attachments (up to 25 MiB each) into Billora's private document bucket.
