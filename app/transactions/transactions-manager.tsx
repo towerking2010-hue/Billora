@@ -14,7 +14,7 @@ export type TransactionRow = {
 };
 export type ProjectOption = { id: string; name: string; currency: string };
 type Draft = { document_id: string; kind: TransactionRow["kind"]; transaction_date: string; description: string; counterparty: string; amount: string; currency: string; category: string; project_id: string };
-const blank: Draft = { document_id: "", kind: "expense", transaction_date: new Date().toISOString().slice(0,10), description: "", counterparty: "", amount: "", currency: "USD", category: "", project_id: "" };
+const blank: Draft = { document_id: "", kind: "expense", transaction_date: new Date().toISOString().slice(0,10), description: "", counterparty: "", amount: "", currency: "AED", category: "", project_id: "" };
 const money = (amount: number | string, currency: string) => formatMoneyUnits(toMoneyUnits(amount),currency);
 const labels: Record<TransactionRow["kind"],string> = {income:"Income",expense:"Expense",transfer:"Transfer",refund:"Refund",fee:"Fee",adjustment:"Adjustment"};
 
