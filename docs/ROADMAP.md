@@ -14,11 +14,12 @@
 - [x] Add email/password sign-up, sign-in and password-reset request UI
 - [x] Add automatic personal workspace creation on user registration
 - [ ] Verify email confirmation and full auth flow against a configured Supabase project
-- [ ] Business workspace creation and invitation flow
+- [x] Business workspace creation and invitation flow (new-user invitations; existing-user invitation delivery still needs an email workflow)
 - [x] Add initial PostgreSQL schema and workspace-scoped RLS policies
-- [ ] Run migrations 0001–0015 and test tenant isolation against a live Supabase project
+- [ ] Run migrations 0001–0016 and test tenant isolation against a live Supabase project
 - [x] Add secure SSR session refresh and profile foundation
-- [ ] Profile editing, settings and production session review
+- [x] Profile editing, workspace selection and team settings UI
+- [ ] Production session review
 - [ ] Error handling, empty states and accessibility
 
 ## Phase 2 — Document vault
@@ -39,7 +40,8 @@
 - [x] Structured financial extraction schema
 - [x] Confidence, warnings and evidence quote fields
 - [x] Draft extraction and add-to-ledger review workflow
-- [ ] Full field-by-field correction/review queue
+- [x] Visible extraction review with confidence, warnings and source evidence
+- [ ] Field-by-field correction before creating draft ledger records
 - [ ] Currency/date validation and duplicate candidates
 
 ## Phase 4 — Gmail
