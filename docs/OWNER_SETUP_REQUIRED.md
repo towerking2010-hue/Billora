@@ -9,7 +9,7 @@ The codebase is ready for external service configuration, but the live product c
 3. Open **Project Settings → API**.
 4. Copy the Project URL and publishable/anon key into your private environment configuration.
 5. Copy the service-role key into the server-only environment variable SUPABASE_SERVICE_ROLE_KEY. Never prefix it with NEXT_PUBLIC_.
-6. Apply the migrations in order, 0001 through 0016:
+6. Apply the migrations in order, 0001 through 0017:
 
     npx supabase login
     npx supabase link --project-ref YOUR_PROJECT_REF
