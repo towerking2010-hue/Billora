@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import { Download, ShieldCheck, TrendingUp, FileText, ExternalLink } from "lucide-react";
 
 export type ReportTransaction={id:string;kind:string;transaction_date:string;description:string;counterparty:string|null;amount:number|string;currency:string;category:string|null;review_status:string;is_internal_transfer:boolean;document_id:string|null;project_id:string|null};
