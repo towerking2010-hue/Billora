@@ -10,7 +10,7 @@ const SCALE=10000n;
 function units(v:number|string){const [whole,frac=""]=String(v).split(".");return BigInt(whole||"0")*SCALE+BigInt((frac+"0000").slice(0,4));}
 function decimal(v:bigint){const sign=v<0n?"-":"";const n=v<0n?-v:v;return sign+(n/SCALE).toString()+"."+(n%SCALE).toString().padStart(4,"0");}
 function money(v:bigint,c:string){return new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:2}).format(Number(decimal(v)));}
-function csvCell(v:unknown){const s=String(v??"");return '"'+s.replace(/"/g,'""')+'"';}
+function csvCell(v:unknown){const s=String(v??"");const safe=/^[\u0000-\u0020]*[=+\-@]/.test(s)?"'"+s:s;return '"'+safe.replace(/"/g,'""')+'"';}
 
 type SavedReport={id:string;period_start:string;period_end:string;currency:string;report_version:number;created_at:string;pdf_document_id:string|null;document:{id:string;original_filename:string;storage_path:string}|null};
 export function ReportsDashboard({workspaceName,baseCurrency,transactions,savedReports:initialReports,canGenerate}:{workspaceName:string;baseCurrency:string;transactions:ReportTransaction[];savedReports:SavedReport[];canGenerate:boolean}) {
