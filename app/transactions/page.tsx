@@ -8,7 +8,7 @@ export default async function TransactionsPage(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)throw new Error("Workspace not found.");
  const [tx,projects,documents]=await Promise.all([
-  supabase.from("financial_transactions").select("id,kind,transaction_date,description,counterparty,amount,currency,category,project_id,review_status,document_id").eq("workspace_id",workspace.id).order("transaction_date",{ascending:false}).limit(500),
+  supabase.from("financial_transactions").select("id,kind,transaction_date,description,counterparty,amount,currency,category,project_id,review_status,document_id,source_data").eq("workspace_id",workspace.id).order("transaction_date",{ascending:false}).limit(500),
   supabase.from("projects").select("id,name,currency").eq("workspace_id",workspace.id).order("name"),
   supabase.from("documents").select("id,original_filename").eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(300)
  ]);
