@@ -12,6 +12,8 @@ const features=[
  {icon:ShieldCheck,title:"Keep evidence connected",description:"Trace report figures back to the transactions and source documents behind them."},
 ];
 
+export const dynamic = "force-dynamic";
+
 export default async function Home(){
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
