@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp, FileText,
@@ -50,7 +51,7 @@ export default function Home() {
       <section className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex h-[72px] items-center justify-between border-b border-[#e8ede8] bg-[#f6f8f5]/90 px-5 backdrop-blur md:px-9">
           <div className="flex items-center gap-3"><button aria-label="Open navigation" onClick={() => setMobileNav(true)} className="rounded-lg p-2 hover:bg-white lg:hidden"><Menu size={19}/></button><div><p className="text-[11px] text-[#87938a]">Workspace / {active}</p><h1 className="text-[15px] font-semibold">{active}</h1></div></div>
-          <div className="flex items-center gap-2"><button aria-label="Help" className="hidden rounded-xl p-2.5 text-[#758178] hover:bg-white sm:block"><CircleHelp size={18}/></button><button aria-label="Notifications" onClick={() => setNotice("You're all caught up. Notifications will appear here.")} className="relative rounded-xl p-2.5 text-[#758178] hover:bg-white"><Bell size={18}/><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-amber-400"/></button><div className="ml-1 grid h-8 w-8 place-items-center rounded-full bg-[#dcebe0] text-[11px] font-semibold text-[#2f765b]">U</div></div>
+          <div className="flex items-center gap-2"><button aria-label="Help" className="hidden rounded-xl p-2.5 text-[#758178] hover:bg-white sm:block"><CircleHelp size={18}/></button><button aria-label="Notifications" onClick={() => setNotice("You're all caught up. Notifications will appear here.")} className="relative rounded-xl p-2.5 text-[#758178] hover:bg-white"><Bell size={18}/><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-amber-400"/></button><div className="ml-1 hidden items-center gap-2 sm:flex"><Link href="/login" className="rounded-xl px-3 py-2 text-xs font-semibold text-[#42634e] hover:bg-white">Sign in</Link><Link href="/signup" className="rounded-xl bg-[#2f765b] px-3 py-2 text-xs font-semibold text-white hover:bg-[#245f48]">Create account</Link></div><div className="ml-1 grid h-8 w-8 place-items-center rounded-full bg-[#dcebe0] text-[11px] font-semibold text-[#2f765b]">U</div></div>
         </header>
 
         <div className="mx-auto max-w-[1440px] px-5 py-7 md:px-9 md:py-9">
