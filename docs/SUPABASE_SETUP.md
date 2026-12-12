@@ -1,6 +1,6 @@
 # Supabase setup
 
-Billora's first database migration creates user profiles, personal workspaces, workspace membership, projects, document metadata, financial transactions, audit events, row-level security policies and a private document bucket.
+Migrations 0001–0007 create user profiles, personal and business workspaces, membership, projects, document metadata, financial transactions, audit events, monthly report snapshots, Gmail connection/import metadata, extraction fields, and a private document bucket. Apply them in numeric order.
 
 ## 1. Create a project
 1. Create a Supabase project in the region appropriate for your users.
@@ -18,7 +18,7 @@ npx supabase db push
 # Apply all migrations 0001–0007
 ```
 
-Alternatively, paste `supabase/migrations/0001_initial_schema.sql` into the Supabase SQL Editor and run it once.
+If you use the SQL Editor instead, run every migration file from `supabase/migrations/` in numeric order (0001, 0002, …, 0007). Do not run only 0001.
 
 ## 3. Configure authentication
 In Authentication → URL Configuration:
@@ -37,7 +37,7 @@ Open `/signup` to create an account or `/login` to sign in. The database trigger
 ## Storage and security notes
 - The `billora-documents` bucket is private and has a 25 MiB object limit.
 - Upload object paths must begin with the workspace UUID, followed by a generated opaque filename, for example `WORKSPACE_UUID/random-uuid.pdf`.
-- Use authenticated Supabase Storage APIs; do not make this bucket public or expose permanent public URLs.
+- Document uploads are validated and written through authenticated server routes. Browser users receive only short-lived signed access URLs; do not make this bucket public or expose permanent public URLs.
 - The SQL policies enforce workspace membership and role-based writes. Review them with security tests before production.
 - The initial migration intentionally does not configure Gmail, bank connections, AI providers, or a service-role backend.
 - Do not upload real financial documents until the project has been configured, policies reviewed and tested, and backups/retention configured.
