@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Pencil, Plus, Search, Trash2, Wallet } from "lucide-react";
+import {  Check, Pencil, Plus, Search, Trash2, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export type TransactionRow = {
