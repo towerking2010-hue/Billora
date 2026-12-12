@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 import { SettingsManager } from "./settings-manager";
 
 export const dynamic="force-dynamic";
@@ -12,5 +13,6 @@ export default async function SettingsPage(){
   ids.length?supabase.from("workspaces").select("id,name,kind,base_currency").in("id",ids):Promise.resolve({data:[],error:null})
  ]);
  if(profile.error||workspaces.error)throw new Error("Unable to load account settings.");
- return <SettingsManager userId={user.id} email={user.email??""} profile={profile.data} workspaces={workspaces.data??[]} roles={memberships??[]}/>;
+ const cookieStore=await cookies();const activeWorkspaceId=cookieStore.get("billora_workspace_id")?.value??ids[0]??"";
+ return <SettingsManager activeWorkspaceId={activeWorkspaceId} userId={user.id} email={user.email??""} profile={profile.data} workspaces={workspaces.data??[]} roles={memberships??[]}/>;
 }
