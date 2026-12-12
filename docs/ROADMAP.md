@@ -51,7 +51,6 @@
 - [x] Gmail read-only search and message metadata import
 - [x] Attachment retrieval, checksum dedupe and manual sync
 - [x] Incremental cursor-based sync with persisted pagination cursor
-- [ ] Durable retry queue, quota backoff and detailed sync logs
 - [x] Basic last-sync/error status and user controls
 - [ ] Durable retry queue, quota backoff and detailed sync logs
 - [ ] Google OAuth verification requirements completed before public Gmail launch
