@@ -82,3 +82,5 @@ Suggested entities:
 - Bank-statement extraction can return individual candidate rows; these become unverified ledger drafts linked to the original statement, never automatically verified.
 
 - Workspace invitations are created through a server route using Supabase Auth admin invitation. Acceptance is verified against the signed-in email and invitation status in a security-definer RPC; revoked/expired invitations cannot add membership.
+
+- Gmail sync retains the message snippet and a bounded plain-text body copy as a private document for search/extraction; HTML is reduced to text. Users can disconnect and imported documents remain in their vault.
