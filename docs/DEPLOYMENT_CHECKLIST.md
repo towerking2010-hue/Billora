@@ -20,7 +20,7 @@ Billora's code and CI are in GitHub, but the cloud services must be configured b
    - GMAIL_TOKEN_ENCRYPTION_KEY
    - GOOGLE_CLIENT_ID
    - GOOGLE_CLIENT_SECRET
-   - GOOGLE_REDIRECT_URI
+   - GOOGLE_REDIRECT_URI (must exactly match the Google OAuth client's callback URL)
    - GEMINI_API_KEY (optional for AI)
    - GEMINI_MODEL (optional; default is gemini-3.8-flash)
 3. Generate GMAIL_TOKEN_ENCRYPTION_KEY with: openssl rand -base64 32
