@@ -13,7 +13,7 @@ function money(v:bigint,c:string){return new Intl.NumberFormat(undefined,{style:
 function csvCell(v:unknown){const s=String(v??"");return '"'+s.replace(/"/g,'""')+'"';}
 
 type SavedReport={id:string;period_start:string;period_end:string;currency:string;report_version:number;created_at:string;pdf_document_id:string|null;document:{id:string;original_filename:string;storage_path:string}|null};
-export function ReportsDashboard({workspaceName,baseCurrency,transactions,savedReports:initialReports}:{workspaceName:string;baseCurrency:string;transactions:ReportTransaction[];savedReports:SavedReport[];canGenerate:boolean}) {
+export function ReportsDashboard({workspaceName,baseCurrency,transactions,savedReports:initialReports,canGenerate}:{workspaceName:string;baseCurrency:string;transactions:ReportTransaction[];savedReports:SavedReport[];canGenerate:boolean}) {
  const now=new Date();const [month,setMonth]=useState(now.toISOString().slice(0,7));const [saving,setSaving]=useState(false);const [message,setMessage]=useState("");const savedReports=initialReports;
  const start=month+"-01";const endDate=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0));const end=endDate.toISOString().slice(0,10);
  const period=useMemo(()=>transactions.filter(t=>t.transaction_date>=start&&t.transaction_date<=end),[transactions,start,end]);
