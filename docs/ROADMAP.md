@@ -16,7 +16,7 @@
 - [ ] Verify email confirmation and full auth flow against a configured Supabase project
 - [ ] Business workspace creation and invitation flow
 - [x] Add initial PostgreSQL schema and workspace-scoped RLS policies
-- [ ] Run migrations 0001–0010 and test tenant isolation against a live Supabase project
+- [ ] Run migrations 0001–0011 and test tenant isolation against a live Supabase project
 - [x] Add secure SSR session refresh and profile foundation
 - [ ] Profile editing, settings and production session review
 - [ ] Error handling, empty states and accessibility
@@ -58,7 +58,8 @@
 - [ ] Reconciliation and transfer handling
 - [ ] Budgets, recurring transactions and multi-currency
 - [x] Projects, budgets, dates, status and transaction allocations
-- [ ] Collaborators/invitations and project permissions
+- [x] Workspace member/viewer invitations and acceptance flow
+- [ ] Project-level permissions and collaboration
 - [ ] Receivables/payables and project profitability
 
 ## Phase 6 — Reports and assistant
