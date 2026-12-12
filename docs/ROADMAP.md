@@ -16,7 +16,7 @@
 - [ ] Verify email confirmation and full auth flow against a configured Supabase project
 - [ ] Business workspace creation and invitation flow
 - [x] Add initial PostgreSQL schema and workspace-scoped RLS policies
-- [ ] Run migrations 0001–0014 and test tenant isolation against a live Supabase project
+- [ ] Run migrations 0001–0015 and test tenant isolation against a live Supabase project
 - [x] Add secure SSR session refresh and profile foundation
 - [ ] Profile editing, settings and production session review
 - [ ] Error handling, empty states and accessibility
