@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus, Check, Eye, ChevronDown } from "lucide-react";
+import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus, Check, Eye, Eye, ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export type VaultDocument = {
@@ -124,9 +124,16 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     if(error){setMessage(error.message);return;}setDocuments(old=>old.map(item=>item.id===doc.id?{...item,review_status:"verified"}:item));setMessage("Document marked reviewed. This does not automatically verify its extracted financial values.");
   }
 
-  async function download(doc: VaultDocument) {
+  async function openDocument(doc: VaultDocument) {
     const supabase = createClient();
     const { data, error } = await supabase.storage.from("billora-documents").createSignedUrl(doc.storage_path, 60);
+    if (error || !data?.signedUrl) { setMessage("Could not create a secure preview link. Check your access and try again."); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function download(doc: VaultDocument) {
+    const supabase = createClient();
+    const { data, error } = await supabase.storage.from("billora-documents").createSignedUrl(doc.storage_path, 60, { download: doc.original_filename });
     if (error || !data?.signedUrl) { setMessage("Could not create a secure download link. Check your access and try again."); return; }
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
@@ -184,7 +191,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
                   {doc.extraction_status === "completed" && !linked.has(doc.id) && <button onClick={() => addToLedger(doc)} title="Create draft transaction(s)" className="grid h-9 w-9 place-items-center rounded-lg text-[#438263] hover:bg-[#edf5ee]"><Plus size={15}/></button>}
                   {linked.has(doc.id)&&<span className="hidden text-[9px] text-[#438263] sm:inline">In ledger</span>}
                   {doc.review_status==="needs_review"&&<button onClick={()=>markReviewed(doc)} title="Mark document reviewed" className="grid h-9 w-9 place-items-center rounded-lg text-[#438263] hover:bg-[#edf5ee]"><Check size={14}/></button>}
-                  <button onClick={() => download(doc)} aria-label={`Open or download ${doc.original_filename}`} className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><ArrowDownToLine size={16}/></button>
+                  <button onClick={() => openDocument(doc)} aria-label={`Preview ${doc.original_filename}`} title="Preview" className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><Eye size={15}/></button><button onClick={() => download(doc)} aria-label={`Download ${doc.original_filename}`} title="Download" className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><ArrowDownToLine size={16}/></button>
                 </div>
               </div>
               {reviewing === doc.id && doc.extraction_status === "completed" && <div className="border-t border-[#edf1ec] bg-[#fbfcfa] px-4 py-5 md:px-6">
