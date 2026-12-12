@@ -1,0 +1,42 @@
+# Supabase setup
+
+Billora's first database migration creates user profiles, personal workspaces, workspace membership, projects, document metadata, financial transactions, audit events, row-level security policies and a private document bucket.
+
+## 1. Create a project
+1. Create a Supabase project in the region appropriate for your users.
+2. In Project Settings → API, copy the Project URL and publishable/anon key.
+3. Copy `.env.example` to `.env.local` and fill in those two values.
+4. Never put a service-role key in a `NEXT_PUBLIC_*` variable or browser code.
+
+## 2. Apply the migration
+Run the Supabase CLI from the repository root:
+
+```bash
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push
+```
+
+Alternatively, paste `supabase/migrations/0001_initial_schema.sql` into the Supabase SQL Editor and run it once.
+
+## 3. Configure authentication
+In Authentication → URL Configuration:
+- Site URL: your local URL during development, then your verified production URL.
+- Add redirect URLs for `http://localhost:3000/auth/callback` and your production `/auth/callback` URL.
+- Configure email confirmation and SMTP before inviting real users. Use a trusted SMTP provider for production delivery.
+
+## 4. Run locally
+```bash
+npm install
+npm run dev
+```
+
+Open `/signup` to create an account or `/login` to sign in. The database trigger creates a profile and a personal workspace for each new user.
+
+## Storage and security notes
+- The `billora-documents` bucket is private and has a 25 MiB object limit.
+- Upload object paths must begin with the workspace UUID, followed by a generated opaque filename, for example `WORKSPACE_UUID/random-uuid.pdf`.
+- Use authenticated Supabase Storage APIs; do not make this bucket public or expose permanent public URLs.
+- The SQL policies enforce workspace membership and role-based writes. Review them with security tests before production.
+- The initial migration intentionally does not configure Gmail, bank connections, AI providers, or a service-role backend.
+- Do not upload real financial documents until the project has been configured, policies reviewed and tested, and backups/retention configured.
