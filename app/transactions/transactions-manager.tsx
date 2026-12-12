@@ -38,7 +38,7 @@ export function TransactionsManager({workspaceId,initialTransactions,projects,do
   async function save(e:React.FormEvent) {
     e.preventDefault();
     const amount=Number(draft.amount);
-    if (!Number.isFinite(amount)||amount<=0||!/^\d{3}$/.test(draft.currency.toUpperCase())) {setMessage("Enter a positive amount and a valid three-letter currency code.");return;}
+    if (!/^\d{1,16}(\.\d{1,4})?$/.test(draft.amount)||!Number.isFinite(amount)||amount<=0||!/^[A-Z]{3}$/.test(draft.currency.toUpperCase())||!draft.description.trim()) {setMessage("Enter a description, a positive amount with up to four decimal places, and a three-letter currency code.");return;}
     setBusy(true);setMessage("");
     const payload={workspace_id:workspaceId,kind:draft.kind,transaction_date:draft.transaction_date,description:draft.description.trim(),counterparty:draft.counterparty.trim()||null,amount:draft.amount,currency:draft.currency.toUpperCase(),category:draft.category.trim()||null,project_id:draft.project_id||null,document_id:draft.document_id||null,review_status:"needs_review" as const};
     try {
