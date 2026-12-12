@@ -71,3 +71,7 @@ Billora is a secure financial records and intelligence workspace for individuals
 - Unrestricted mailbox access.
 - Silent sending/deleting/modifying Gmail messages.
 - Treating AI extraction as authoritative without review.
+
+
+## Team access
+Workspace owners and admins can invite teammates by email as members (edit access) or viewers (read-only). Invitations expire after seven days and can be revoked. SMTP delivery must be configured in Supabase Auth. Project-specific permissions are not yet separate from workspace roles.
