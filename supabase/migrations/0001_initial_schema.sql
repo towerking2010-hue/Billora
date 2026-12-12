@@ -199,10 +199,28 @@ create policy "authenticated users can create workspaces" on public.workspaces
 
 create policy "members can read workspace membership" on public.workspace_members
   for select to authenticated using (public.is_workspace_member(workspace_id));
-create policy "owners and admins can manage membership" on public.workspace_members
-  for all to authenticated
-  using (public.has_workspace_role(workspace_id, array['owner','admin']::public.workspace_role[]))
-  with check (public.has_workspace_role(workspace_id, array['owner','admin']::public.workspace_role[]));
+create policy "owners and admins can add non-owner members" on public.workspace_members
+  for insert to authenticated
+  with check (
+    role <> 'owner'
+    and public.has_workspace_role(workspace_id, array['owner','admin']::public.workspace_role[])
+  );
+create policy "owners and admins can update non-owner members" on public.workspace_members
+  for update to authenticated
+  using (
+    role <> 'owner'
+    and public.has_workspace_role(workspace_id, array['owner','admin']::public.workspace_role[])
+  )
+  with check (
+    role <> 'owner'
+    and public.has_workspace_role(workspace_id, array['owner','admin']::public.workspace_role[])
+  );
+create policy "owners and admins can remove non-owner members" on public.workspace_members
+  for delete to authenticated
+  using (
+    role <> 'owner'
+    and public.has_workspace_role(workspace_id, array['owner','admin']::public.workspace_role[])
+  );
 
 create policy "workspace members can read projects" on public.projects
   for select to authenticated using (public.is_workspace_member(workspace_id));
