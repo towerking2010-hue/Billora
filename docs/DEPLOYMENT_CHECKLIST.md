@@ -5,7 +5,7 @@ Billora's code and CI are in GitHub, but the cloud services must be configured b
 ## 1. Create Supabase project
 1. Create a Supabase project.
 2. In Project Settings → API, copy the project URL, publishable/anon key and service-role key.
-3. Apply every migration in supabase/migrations in numeric order (0001 through 0015). The CLI path in SUPABASE_SETUP.md is preferred.
+3. Apply every migration in supabase/migrations in numeric order (0001 through 0016). The CLI path in SUPABASE_SETUP.md is preferred.
 4. Configure Auth → URL Configuration with your final app URL and callback routes.
 5. Configure production SMTP for email confirmation, password reset and workspace invitations.
 6. Review Storage policies and enable automated backups / point-in-time recovery appropriate to your plan.
