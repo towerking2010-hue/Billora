@@ -57,7 +57,9 @@ export function TransactionsManager({workspaceId,initialTransactions,projects,do
     finally{setBusy(false);}
   }
 
-  async function openSource(id:string){const doc=documents.find(item=>item.id===id);if(!doc){setMessage("The original document is no longer available.");return;}const {data,error}=await supabase.storage.from("billora-documents").createSignedUrl(doc.storage_path,60);if(error||!data?.signedUrl){setMessage("Could not open the original supporting document.");return;}window.open(data.signedUrl,"_blank","noopener,noreferrer");}\n\n  async function verify(id:string) {
+  async function openSource(id:string){const doc=documents.find(item=>item.id===id);if(!doc){setMessage("The original document is no longer available.");return;}const {data,error}=await supabase.storage.from("billora-documents").createSignedUrl(doc.storage_path,60);if(error||!data?.signedUrl){setMessage("Could not open the original supporting document.");return;}window.open(data.signedUrl,"_blank","noopener,noreferrer");}
+
+  async function verify(id:string) {
     const row=rows.find(item=>item.id===id);
     if(typeof row?.source_data?.possible_duplicate_of==="string"&&!window.confirm("Billora found a possible matching transaction. Verify this record anyway? Compare both source documents before continuing."))return;
     const {error}=await supabase.from("financial_transactions").update({review_status:"verified"}).eq("id",id).eq("workspace_id",workspaceId);
