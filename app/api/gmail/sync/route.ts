@@ -10,7 +10,18 @@ export const maxDuration=60;
 const allowed=new Set(["application/pdf","image/jpeg","image/png","image/webp","text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-excel"]);
 type Part={partId?:string;filename?:string;mimeType?:string;body?:{attachmentId?:string;size?:number;data?:string};parts?:Part[]};
 function decodeBody(value:string){return Buffer.from(value.replace(/-/g,"+").replace(/_/g,"/"),"base64").toString("utf8");}
-function extractEmailBody(part:Part):string{if(part.mimeType==="text/plain"&&part.body?.data)return decodeBody(part.body.data);for(const child of part.parts??[]){const found=extractEmailBody(child);if(found)return found;}if(part.mimeType==="text/html"&&part.body?.data)return decodeBody(part.body.data).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();return ""; }
+function extractEmailBody(part:Part):string{if(part.mimeType==="text/plain"&&part.body?.data)return decodeBody(part.body.data);for(const child of part.parts??[]){const found=extractEmailBody(child);if(found)return found;}if(part.mimeType==="text/html"&&part.body?.data)return decodeBody(part.body.data).replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<!--[\s\S]*?-->/g," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();return ""; }
+function validAttachment(mime:string,b:Buffer):boolean{
+ if(mime==="application/pdf")return b.subarray(0,5).toString()==="%PDF-";
+ if(mime==="image/jpeg")return b[0]===0xff&&b[1]===0xd8&&b[2]===0xff;
+ if(mime==="image/png")return b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+ if(mime==="image/webp")return b.subarray(0,4).toString()==="RIFF"&&b.subarray(8,12).toString()==="WEBP";
+ if(mime==="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")return b[0]===0x50&&b[1]===0x4b;
+ if(mime==="application/vnd.ms-excel")return b.subarray(0,8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]))||isUtf8Csv(b);
+ if(mime==="text/csv")return isUtf8Csv(b);
+ return false;
+}
+function isUtf8Csv(b:Buffer):boolean{try{new TextDecoder("utf-8",{fatal:true}).decode(b.subarray(0,Math.min(b.length,65536)));return !b.subarray(0,Math.min(b.length,4096)).includes(0);}catch{return false;}}
 function flatten(parts:Part[]=[]):Part[]{return parts.flatMap(p=>[p,...flatten(p.parts??[])]);}
 function header(headers:{name:string;value:string}[]|undefined,name:string){return headers?.find(h=>h.name.toLowerCase()===name.toLowerCase())?.value??"";}
 function docKind(name:string):"receipt"|"invoice"|"bank_statement"|"bill"|"other"{const n=name.toLowerCase();if(n.includes("statement"))return "bank_statement";if(n.includes("invoice"))return "invoice";if(n.includes("receipt"))return "receipt";if(n.includes("bill"))return "bill";return "other";}
@@ -34,7 +45,8 @@ export async function POST() {
   const messages=(list.messages??[]) as {id:string;threadId:string}[];
   const nextPageToken=(list.nextPageToken??null) as string|null;
   const hasMore=Boolean(nextPageToken);
-  let imported=0,attachmentsSaved=0,duplicates=0,unsupported=0,tooLarge=0;
+  let imported=0,attachmentsSaved=0,duplicates=0,unsupported=0,tooLarge=0,totalAttachmentBytes=0;
+  const maxBatchBytes=100*1024*1024;
   for(const item of messages) {
    const msg=await googleJson("https://gmail.googleapis.com/gmail/v1/users/me/messages/"+encodeURIComponent(item.id)+"?format=full",accessToken);
    const headers=msg.payload?.headers as {name:string;value:string}[]|undefined;
@@ -64,7 +76,9 @@ export async function POST() {
     const size=Number(part.body?.size??0);if(size>25*1024*1024){tooLarge++;continue;}
     const attachment=await googleJson("https://gmail.googleapis.com/gmail/v1/users/me/messages/"+encodeURIComponent(item.id)+"/attachments/"+encodeURIComponent(part.body!.attachmentId!),accessToken);
     const raw=String(attachment.data??"");const buffer=Buffer.from(raw.replace(/-/g,"+").replace(/_/g,"/"),"base64");
-    if(buffer.length===0||buffer.length>25*1024*1024){tooLarge++;continue;}
+    if(buffer.length===0||buffer.length>25*1024*1024||totalAttachmentBytes+buffer.length>maxBatchBytes){tooLarge++;continue;}
+    if(!validAttachment(mime,buffer)){unsupported++;continue;}
+    totalAttachmentBytes+=buffer.length;
     const sha256=createHash("sha256").update(buffer).digest("hex");
     const {data:existing}=await admin.from("documents").select("id").eq("workspace_id",workspace.id).eq("sha256",sha256).maybeSingle();
     if(existing){duplicates++;continue;}
