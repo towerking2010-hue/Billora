@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus, Check, Eye, ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { formatMoneyUnits, toMoneyUnits } from "@/lib/finance/money";
 
 export type VaultDocument = {
   id: string;
@@ -15,7 +16,7 @@ export type VaultDocument = {
   created_at: string;
   review_status: "needs_review" | "verified" | "rejected";
   vendor_name: string | null;
-  total_amount: number | null;
+  total_amount: number | string | null;
   currency: string | null;
   storage_path: string;
   document_date?: string | null;
@@ -183,7 +184,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f0f5f0] text-[#588068]"><FileText size={18}/></div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-[#33463a]">{doc.original_filename}</p>
-                  <p className="mt-1 text-[10px] text-[#8a958d]">{kindLabels[doc.kind]} · {formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}{doc.vendor_name ? " · "+doc.vendor_name : ""}{doc.total_amount && doc.currency ? " · "+new Intl.NumberFormat(undefined,{style:"currency",currency:doc.currency}).format(Number(doc.total_amount)) : ""}</p>
+                  <p className="mt-1 text-[10px] text-[#8a958d]">{kindLabels[doc.kind]} · {formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}{doc.vendor_name ? " · "+doc.vendor_name : ""}{doc.total_amount !== null && doc.currency ? " · "+formatMoneyUnits(toMoneyUnits(doc.total_amount),doc.currency) : ""}</p>
                   {doc.extraction_status === "failed" && doc.extraction_error && <p className="mt-1 text-[10px] text-[#a26d65]">{doc.extraction_error}</p>}
                 </div>
                 <span className="hidden rounded-lg bg-[#fff7e8] px-2 py-1 text-[9px] font-semibold text-[#98743b] sm:inline">{doc.review_status === "needs_review" ? "Needs review" : doc.review_status}</span>
