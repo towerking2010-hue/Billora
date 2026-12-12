@@ -9,7 +9,7 @@ export const runtime="nodejs";
 const allowed=new Set(["application/pdf","image/jpeg","image/png","image/webp","text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-excel"]);
 type Part={partId?:string;filename?:string;mimeType?:string;body?:{attachmentId?:string;size?:number;data?:string};parts?:Part[]};
 function decodeBody(value:string){return Buffer.from(value.replace(/-/g,"+").replace(/_/g,"/"),"base64").toString("utf8");}
-function extractEmailBody(part:Part):string{if(part.mimeType==="text/plain"&&part.body?.data)return decodeBody(part.body.data);for(const child of part.parts??[]){const found=extractEmailBody(child);if(found)return found;}if(part.mimeType==="text/html"&&part.body?.data)return decodeBody(part.body.data).replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\\s+/g," ").trim();return ""; }
+function extractEmailBody(part:Part):string{if(part.mimeType==="text/plain"&&part.body?.data)return decodeBody(part.body.data);for(const child of part.parts??[]){const found=extractEmailBody(child);if(found)return found;}if(part.mimeType==="text/html"&&part.body?.data)return decodeBody(part.body.data).replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();return ""; }
 function flatten(parts:Part[]=[]):Part[]{return parts.flatMap(p=>[p,...flatten(p.parts??[])]);}
 function header(headers:{name:string;value:string}[]|undefined,name:string){return headers?.find(h=>h.name.toLowerCase()===name.toLowerCase())?.value??"";}
 function docKind(name:string):"receipt"|"invoice"|"bank_statement"|"bill"|"other"{const n=name.toLowerCase();if(n.includes("statement"))return "bank_statement";if(n.includes("invoice"))return "invoice";if(n.includes("receipt"))return "receipt";if(n.includes("bill"))return "bill";return "other";}
@@ -52,7 +52,7 @@ export async function POST() {
      const bodyId=crypto.randomUUID();const bodyPath=workspace.id+"/"+bodyId+".txt";
      const {error:bodyUploadError}=await admin.storage.from("billora-documents").upload(bodyPath,bodyBuffer,{contentType:"text/plain",upsert:false});
      if(bodyUploadError)throw bodyUploadError;
-     const bodyName=(subject||"Financial email").replace(/[\\\\/:*?"<>|]/g," ").slice(0,160)+" - email.txt";
+     const bodyName=(subject||"Financial email").replace(/[\\/:*?"<>|]/g," ").slice(0,160)+" - email.txt";
      const {error:bodyDocError}=await admin.from("documents").insert({workspace_id:workspace.id,uploaded_by:user.id,kind:"other",original_filename:bodyName.slice(0,255),storage_path:bodyPath,mime_type:"text/plain",size_bytes:bodyBuffer.length,sha256:bodyHash,document_date:messageDate?.slice(0,10)??null,vendor_name:sender.slice(0,180)||null,review_status:"needs_review",source_type:"gmail",source_reference:item.id+":body",extraction_data:{gmail_message_id:item.id,email_subject:subject}});
      if(bodyDocError){await admin.storage.from("billora-documents").remove([bodyPath]);if(bodyDocError.code==="23505")duplicates++;else throw bodyDocError;}else attachmentsSaved++;
     }else duplicates++;
