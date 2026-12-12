@@ -12,12 +12,12 @@ export type TransactionRow = {
   review_status: "needs_review" | "verified" | "rejected"; document_id: string | null;
 };
 export type ProjectOption = { id: string; name: string; currency: string };
-type Draft = { kind: TransactionRow["kind"]; transaction_date: string; description: string; counterparty: string; amount: string; currency: string; category: string; project_id: string };
-const blank: Draft = { kind: "expense", transaction_date: new Date().toISOString().slice(0,10), description: "", counterparty: "", amount: "", currency: "USD", category: "", project_id: "" };
+type Draft = { document_id: string; kind: TransactionRow["kind"]; transaction_date: string; description: string; counterparty: string; amount: string; currency: string; category: string; project_id: string };
+const blank: Draft = { document_id: "", kind: "expense", transaction_date: new Date().toISOString().slice(0,10), description: "", counterparty: "", amount: "", currency: "USD", category: "", project_id: "" };
 const money = (amount: number | string, currency: string) => new Intl.NumberFormat(undefined,{style:"currency",currency}).format(Number(amount));
 const labels: Record<TransactionRow["kind"],string> = {income:"Income",expense:"Expense",transfer:"Transfer",refund:"Refund",fee:"Fee",adjustment:"Adjustment"};
 
-export function TransactionsManager({workspaceId,initialTransactions,projects,userId}:{workspaceId:string;initialTransactions:TransactionRow[];projects:ProjectOption[];userId:string}) {
+export function TransactionsManager({workspaceId,initialTransactions,projects,documents,userId}:{workspaceId:string;initialTransactions:TransactionRow[];projects:ProjectOption[];documents:{id:string;original_filename:string}[];userId:string}) {
   const [rows,setRows] = useState(initialTransactions);
   const [draft,setDraft] = useState<Draft>(blank);
   const [editing,setEditing] = useState<string|null>(null);
@@ -30,7 +30,7 @@ export function TransactionsManager({workspaceId,initialTransactions,projects,us
 
   function startEdit(row:TransactionRow) {
     setEditing(row.id);
-    setDraft({kind:row.kind,transaction_date:row.transaction_date,description:row.description,counterparty:row.counterparty??"",amount:String(row.amount),currency:row.currency,category:row.category??"",project_id:row.project_id??""});
+    setDraft({kind:row.kind,transaction_date:row.transaction_date,description:row.description,counterparty:row.counterparty??"",amount:String(row.amount),currency:row.currency,category:row.category??"",project_id:row.project_id??"",document_id:row.document_id??""});
     setMessage("");
   }
   function reset() { setDraft(blank); setEditing(null); }
@@ -40,7 +40,7 @@ export function TransactionsManager({workspaceId,initialTransactions,projects,us
     const amount=Number(draft.amount);
     if (!Number.isFinite(amount)||amount<=0||!/^\d{3}$/.test(draft.currency.toUpperCase())) {setMessage("Enter a positive amount and a valid three-letter currency code.");return;}
     setBusy(true);setMessage("");
-    const payload={workspace_id:workspaceId,created_by:userId,kind:draft.kind,transaction_date:draft.transaction_date,description:draft.description.trim(),counterparty:draft.counterparty.trim()||null,amount:draft.amount,currency:draft.currency.toUpperCase(),category:draft.category.trim()||null,project_id:draft.project_id||null,review_status:"needs_review" as const};
+    const payload={workspace_id:workspaceId,created_by:userId,kind:draft.kind,transaction_date:draft.transaction_date,description:draft.description.trim(),counterparty:draft.counterparty.trim()||null,amount:draft.amount,currency:draft.currency.toUpperCase(),category:draft.category.trim()||null,project_id:draft.project_id||null,document_id:draft.document_id||null,review_status:"needs_review" as const};
     try {
       if(editing) {
         const {data,error}=await supabase.from("financial_transactions").update(payload).eq("id",editing).eq("workspace_id",workspaceId).select("id,kind,transaction_date,description,counterparty,amount,currency,category,project_id,review_status,document_id").single();
@@ -85,6 +85,7 @@ export function TransactionsManager({workspaceId,initialTransactions,projects,us
           <label className="grid gap-1 text-[11px] font-semibold text-[#53645a]">Date<input type="date" required value={draft.transaction_date} onChange={e=>setDraft({...draft,transaction_date:e.target.value})} className="h-10 rounded-xl border border-[#e5ebe4] px-3 text-xs"/></label>
           <label className="grid gap-1 text-[11px] font-semibold text-[#53645a]">Category<input maxLength={80} value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})} placeholder="Travel, software, sales…" className="h-10 rounded-xl border border-[#e5ebe4] px-3 text-xs"/></label>
           <label className="grid gap-1 text-[11px] font-semibold text-[#53645a]">Project (optional)<select value={draft.project_id} onChange={e=>setDraft({...draft,project_id:e.target.value})} className="h-10 rounded-xl border border-[#e5ebe4] px-3 text-xs"><option value="">No project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <label className="grid gap-1 text-[11px] font-semibold text-[#53645a]">Supporting document (optional)<select value={draft.document_id} onChange={e=>setDraft({...draft,document_id:e.target.value})} className="h-10 rounded-xl border border-[#e5ebe4] px-3 text-xs"><option value="">No linked document</option>{documents.map(d=><option key={d.id} value={d.id}>{d.original_filename}</option>)}</select></label>
           <button disabled={busy} className="mt-1 flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2f765b] text-xs font-semibold text-white disabled:opacity-60">{busy?"Saving…":editing?"Save changes":"Add to ledger"}</button>
           {editing&&<button type="button" onClick={reset} className="h-9 rounded-xl border border-[#e5ebe4] text-xs text-[#66756b]">Cancel edit</button>}
           {message&&<p role="status" className="rounded-lg bg-[#f0f6f0] p-3 text-[11px] leading-5 text-[#45684f]">{message}</p>}
