@@ -64,7 +64,7 @@
 ## Phase 6 — Reports and assistant
 - [x] Monthly verified-record reporting and saved report snapshots
 - [ ] Annual close workflow
-- [ ] Project close reports
+- [x] Project close PDF reports archived in the document vault
 - [x] Report transaction detail and evidence-link indicators
 - [ ] Direct drill-down navigation from archived PDF
 - [x] Archived PDF and CSV export
