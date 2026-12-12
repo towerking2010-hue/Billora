@@ -13,8 +13,8 @@ export async function GET(request:NextRequest) {
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return response("/login");
  const workspaceId=request.cookies.get("billora_gmail_workspace_id")?.value;
  if(!workspaceId)return response("/email?error=no_workspace");
- const {data:membership}=await supabase.from("workspace_members").select("workspace_id").eq("workspace_id",workspaceId).eq("user_id",user.id).maybeSingle();
- if(!membership)return response("/email?error=no_workspace");
+ const {data:membership}=await supabase.from("workspace_members").select("workspace_id,role").eq("workspace_id",workspaceId).eq("user_id",user.id).maybeSingle();
+ if(!membership||!["owner","admin"].includes(membership.role))return response("/email?error=admin_required");
  const clientId=process.env.GOOGLE_CLIENT_ID;const clientSecret=process.env.GOOGLE_CLIENT_SECRET;const redirectUri=process.env.GOOGLE_REDIRECT_URI;
  if(!clientId||!clientSecret||!redirectUri)return response("/email?error=google_not_configured");
  try {
