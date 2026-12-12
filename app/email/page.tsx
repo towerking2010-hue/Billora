@@ -11,5 +11,5 @@ export default async function EmailPage({searchParams}:{searchParams:Promise<{er
  const {data:connections,error}=await supabase.from("gmail_connections").select("id,email_address,status,connected_at,last_sync_at,last_error,scopes").eq("workspace_id",workspace.id);
  if(error)throw new Error("Unable to load email connection status.");
  const notice=params.connected?"Gmail was connected successfully.":params.error?params.error:"";
- return <EmailConnections connections={connections??[]} initialNotice={notice}/>;
+ return <EmailConnections connections={connections??[]} initialNotice={notice} canManage={["owner","admin"].includes(workspace.role)}/>;
 }
