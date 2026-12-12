@@ -2,6 +2,7 @@ import { NextRequest,NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptToken } from "@/lib/gmail/crypto";
+import { getCurrentWorkspace } from "@/lib/workspaces/current";
 
 export const runtime="nodejs";
 export async function GET(request:NextRequest) {
@@ -11,8 +12,8 @@ export async function GET(request:NextRequest) {
  if(request.nextUrl.searchParams.get("error"))return response("/email?error=oauth_denied");
  const code=request.nextUrl.searchParams.get("code");if(!code)return response("/email?error=oauth_code");
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return response("/login");
- const {data:member}=await supabase.from("workspace_members").select("workspace_id").eq("user_id",user.id).order("joined_at",{ascending:true}).limit(1).maybeSingle();
- if(!member)return response("/email?error=no_workspace");
+ const workspace=await getCurrentWorkspace(supabase,user.id);
+ if(!workspace)return response("/email?error=no_workspace");
  const clientId=process.env.GOOGLE_CLIENT_ID;const clientSecret=process.env.GOOGLE_CLIENT_SECRET;const redirectUri=process.env.GOOGLE_REDIRECT_URI;
  if(!clientId||!clientSecret||!redirectUri)return response("/email?error=google_not_configured");
  try {
@@ -21,7 +22,7 @@ export async function GET(request:NextRequest) {
   const profileResponse=await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile",{headers:{Authorization:"Bearer "+tokens.access_token}});
   const profile=await profileResponse.json();if(!profileResponse.ok||!profile.emailAddress)throw new Error("Could not read the connected Gmail address.");
   const encrypted=encryptToken(tokens.refresh_token);const admin=createAdminClient();
-  const {error}=await admin.from("gmail_connections").upsert({workspace_id:member.workspace_id,connected_by:user.id,email_address:profile.emailAddress,refresh_token_ciphertext:encrypted.ciphertext,refresh_token_iv:encrypted.iv,refresh_token_tag:encrypted.tag,scopes:String(tokens.scope??"").split(" "),status:"connected",last_error:null},{onConflict:"workspace_id,email_address"});
+  const {error}=await admin.from("gmail_connections").upsert({workspace_id:workspace.id,connected_by:user.id,email_address:profile.emailAddress,refresh_token_ciphertext:encrypted.ciphertext,refresh_token_iv:encrypted.iv,refresh_token_tag:encrypted.tag,scopes:String(tokens.scope??"").split(" "),status:"connected",last_error:null},{onConflict:"workspace_id"});
   if(error)throw error;
   return response("/email?connected=1");
  } catch(error) {
