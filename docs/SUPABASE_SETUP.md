@@ -9,16 +9,7 @@ Migrations 0001–0017 create user profiles, personal and business workspaces, m
 4. Keep `SUPABASE_SERVICE_ROLE_KEY` server-only. It bypasses row-level security and must never be placed in a `NEXT_PUBLIC_*` variable, browser bundle, client component, or public repository.
 
 ## 2. Apply the migration
-Run the Supabase CLI from the repository root:
-
-```bash
-npx supabase login
-npx supabase link --project-ref YOUR_PROJECT_REF
-npx supabase db push
-# Apply all migrations 0001–0017
-```
-
-If you use the SQL Editor instead, run every migration file from `supabase/migrations/` in numeric order (0001, 0002, …, 0017). Do not run only 0001.
+For the connected Billora project, the initial 0001 schema was already present. Migrations 0002–0018 have now been applied and verified through the Supabase integration. Do not rerun 0001 in this live database. For a fresh project, use the CLI to apply all migration files after reviewing the baseline migration and the current migration history.
 
 ## 3. Configure authentication
 In Authentication → URL Configuration:
