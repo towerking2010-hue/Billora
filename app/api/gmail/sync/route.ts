@@ -45,9 +45,10 @@ export async function POST(request:Request) {
   const accessToken=tokenData.access_token as string;
   const lastSyncDate=connection.last_sync_at?new Date(new Date(connection.last_sync_at).getTime()-24*60*60*1000).toISOString().slice(0,10).replace(/-/g,"/"):null;
   const terms='{bank statement "account statement" statement bank invoice receipt bill "payment received" "payment confirmation" "transaction alert" salary deposit withdrawal transfer "credit card" "debit card" "tax invoice" paid payment remittance "fund transfer" "account activity"}';
-  const continuing=historical&&Boolean(connection.sync_page_token&&connection.sync_query);
-  const gmailQuery=continuing?connection.sync_query:historical?((startDate?"after:"+startDate.replace(/-/g,"/")+" ":"")+(endDate?"before:"+endDate.replace(/-/g,"/")+" ":"")+terms):(connection.sync_query||(lastSyncDate?"after:"+lastSyncDate+" "+terms:'newer_than:18m '+terms));
-  const url=new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");url.searchParams.set("maxResults","25");url.searchParams.set("q",gmailQuery);if(continuing||(!historical&&connection.sync_page_token))url.searchParams.set("pageToken",connection.sync_page_token);
+  const continuing=historical?Boolean(connection.historical_sync_page_token&&connection.historical_sync_query):Boolean(connection.sync_page_token&&connection.sync_query);
+  const gmailQuery=continuing?(historical?connection.historical_sync_query:connection.sync_query):historical?((startDate?"after:"+startDate.replace(/-/g,"/")+" ":"")+(endDate?"before:"+endDate.replace(/-/g,"/")+" ":"")+terms):(connection.sync_query||(lastSyncDate?"after:"+lastSyncDate+" "+terms:'newer_than:18m '+terms));
+  const pageToken=continuing?(historical?connection.historical_sync_page_token:connection.sync_page_token):(!historical?connection.sync_page_token:null);
+  const url=new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");url.searchParams.set("maxResults","25");url.searchParams.set("q",gmailQuery);if(pageToken)url.searchParams.set("pageToken",pageToken);
   const list=await googleJson(url.toString(),accessToken);
   const messages=(list.messages??[]) as {id:string;threadId:string}[];
   const nextPageToken=(list.nextPageToken??null) as string|null;
@@ -101,7 +102,7 @@ export async function POST(request:Request) {
     attachmentsSaved++;
    }
   }
-  await admin.from("gmail_connections").update({sync_page_token:nextPageToken,sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("id",connection.id);
+  await admin.from("gmail_connections").update(historical?{historical_sync_page_token:nextPageToken,historical_sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}:{sync_page_token:nextPageToken,sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("id",connection.id);
   return NextResponse.json({ok:true,emailsImported:imported,attachmentsSaved,duplicates,unsupported,tooLarge,hasMore});
  } catch(error) {
   const message=error instanceof Error?error.message:"Gmail sync failed.";
