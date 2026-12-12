@@ -30,7 +30,7 @@ ${JSON.stringify(context)}
 
 USER QUESTION:
 ${question}`;
- const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
+ const model=process.env.GEMINI_MODEL||"gemini-3.5-flash-lite";
  try{
   const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
   const data=await response.json();if(!response.ok)throw new Error(data.error?.message??"AI provider request failed.");
