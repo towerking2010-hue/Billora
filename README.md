@@ -33,6 +33,7 @@ npm run dev
 ```
 
 Setup guides:
+- [Deployment checklist](docs/DEPLOYMENT_CHECKLIST.md)
 - [Supabase setup](docs/SUPABASE_SETUP.md)
 - [Gmail OAuth setup](docs/GMAIL_SETUP.md)
 - [Product specification](docs/PRODUCT_SPEC.md)
