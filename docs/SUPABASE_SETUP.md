@@ -5,8 +5,8 @@ Migrations 0001–0015 create user profiles, personal and business workspaces, m
 ## 1. Create a project
 1. Create a Supabase project in the region appropriate for your users.
 2. In Project Settings → API, copy the Project URL and publishable/anon key.
-3. Copy `.env.example` to `.env.local` and fill in those two values.
-4. Never put a service-role key in a `NEXT_PUBLIC_*` variable or browser code.
+3. Copy `.env.example` to `.env.local` and fill in the Supabase URL, publishable/anon key and server-only service-role key.
+4. Keep `SUPABASE_SERVICE_ROLE_KEY` server-only. It bypasses row-level security and must never be placed in a `NEXT_PUBLIC_*` variable, browser bundle, client component, or public repository.
 
 ## 2. Apply the migration
 Run the Supabase CLI from the repository root:
@@ -15,7 +15,7 @@ Run the Supabase CLI from the repository root:
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
-# Apply all migrations 0001–0007
+# Apply all migrations 0001–0015
 ```
 
 If you use the SQL Editor instead, run every migration file from `supabase/migrations/` in numeric order (0001, 0002, …, 0015). Do not run only 0001.
@@ -39,7 +39,9 @@ Open `/signup` to create an account or `/login` to sign in. The database trigger
 - Upload object paths must begin with the workspace UUID, followed by a generated opaque filename, for example `WORKSPACE_UUID/random-uuid.pdf`.
 - Document uploads are validated and written through authenticated server routes. Browser users receive only short-lived signed access URLs; do not make this bucket public or expose permanent public URLs.
 - The SQL policies enforce workspace membership and role-based writes. Review them with security tests before production.
-- The migrations create the integration metadata and policies, but they do not configure Google OAuth, Gmail API access, Gemini API access, SMTP delivery, bank connections, or hosting environment secrets. Those must be configured separately.
+- The migrations create integration metadata and policies, but do not configure Google OAuth, Gmail API access, Gemini API access, SMTP delivery, bank connections, or hosting environment secrets. Those must be configured separately.
+- The Gmail pagination cursor is stored server-side and is not exposed to browser clients.
+- The Supabase service-role key is highly privileged. Rotate it immediately if it is ever exposed.
 - Do not upload real financial documents until the project has been configured, policies reviewed and tested, and backups/retention configured.
 
 
