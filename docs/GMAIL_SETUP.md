@@ -1,0 +1,35 @@
+# Gmail integration setup
+
+Billora requests the Gmail **read-only** scope only. It never sends, deletes, labels, or modifies messages.
+
+## Google Cloud configuration
+1. Create/select a Google Cloud project and enable the Gmail API.
+2. Configure the OAuth consent screen with the Billora application name, support contact, privacy policy URL and authorized domains.
+3. Create an OAuth client ID for a Web application.
+4. Add this exact redirect URI: `https://YOUR_APP_HOST/api/gmail/callback`.
+5. Add the client ID, secret and redirect URI to the server environment. Never expose the client secret to browser code.
+6. For production use, complete Google's verification and any applicable restricted-scope security assessment before inviting users.
+
+## Required server environment
+```env
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=https://YOUR_APP_HOST/api/gmail/callback
+SUPABASE_SERVICE_ROLE_KEY=
+GMAIL_TOKEN_ENCRYPTION_KEY=
+```
+
+Generate a 32-byte encryption key and base64-encode it, for example with `openssl rand -base64 32`. The key encrypts OAuth refresh tokens using AES-256-GCM. Keep it in your hosting provider's encrypted environment-variable store, back it up securely, and never commit it.
+
+## What sync currently does
+- Searches recent Gmail messages for financial keywords (up to 40 messages per sync).
+- Stores basic sender/subject/date/snippet metadata for review.
+- Imports supported PDF, JPEG, PNG, WebP, CSV and Excel attachments (up to 25 MiB each) into Billora's private document bucket.
+- Uses SHA-256 and Gmail source references to skip duplicate attachments.
+- Does not yet create ledger transactions or parse amounts. Imported records remain unverified until extraction and human review are implemented.
+
+## Operational notes
+- Gmail API quotas and OAuth verification requirements apply.
+- Disconnecting removes the encrypted connection record; documents already imported remain in the Billora vault.
+- Users can also revoke Billora's access in their Google Account.
+- Do not connect production financial mailboxes until the Supabase migration, environment, storage policies, privacy policy and production deployment have been verified.
