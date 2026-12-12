@@ -44,7 +44,7 @@ Setup guides:
 - [Terms draft](docs/TERMS_DRAFT.md)
 
 ## Important production limitations
-Billora is still an actively developed application, not yet a production-ready financial service. You must configure a real Supabase project and apply migrations in order (0001 through 0017), configure Google OAuth and complete applicable Google verification before public Gmail use, and provide a Gemini API key if AI extraction is wanted. Live tenant-isolation, OAuth, storage, backup/restore and security tests have not yet been run against your own cloud project.
+The live Supabase project has the initial schema and migrations 0002–0018 applied and verified. The original 0001 baseline schema was already present before migration tracking was initialized; do not rerun 0001. The Vercel project is connected and its first production build is being prepared. External credentials, Auth email delivery, Gmail OAuth, Gemini, and end-to-end tenant/security tests are still required before production use.
 
 Gmail sync currently imports message metadata and supported attachments; it does not yet automatically create verified ledger entries. Bank-statement extraction can propose individual transaction rows, which are added as unverified drafts for review. AI extraction creates draft candidate fields and never verifies them automatically. Direct bank connectivity, full statement reconciliation, multi-currency conversion, project-level permissions, automated background retries, scheduled reports, subscriptions, production monitoring, data export/deletion workflows and independent security review remain outstanding. Basic workspace invitations and member/viewer roles are implemented.
 
