@@ -6,7 +6,7 @@ Billora is a multi-user financial workspace for individuals and businesses. It b
 
 ## Implemented application features
 - Email/password sign-up, sign-in, email confirmation callback and password reset.
-- Personal workspace creation at registration; additional personal/business workspace creation and workspace switching.
+- Personal workspace creation at registration; additional personal/business workspace creation, workspace switching and owner/admin invitations with member/viewer roles.
 - Workspace-scoped database policies and private document storage.
 - Server-validated document upload (PDF, JPEG, PNG, WebP, CSV, XLS/XLSX), 25 MB limit, SHA-256 duplicate detection and secure signed access.
 - Document search and metadata; optional Gemini extraction for PDFs, images and CSV, with confidence/evidence and human review.
