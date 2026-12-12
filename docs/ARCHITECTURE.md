@@ -77,3 +77,6 @@ Suggested entities:
 - Document upload passes through a server endpoint that checks file extension, MIME mapping, magic bytes, size and SHA-256 before private storage. Authenticated browser roles have read access only to stored objects; writes use server routes.
 - Gemini extraction uses a server-side key, strict JSON response schema, date/amount validation, confidence and evidence quotes. Original files are not modified.
 - Monthly PDFs are generated server-side, stored as documents in the private bucket and linked to versioned report snapshots.
+
+- Project close report generation creates a versioned PDF in private document storage, linked to a project_reports record.
+- Bank-statement extraction can return individual candidate rows; these become unverified ledger drafts linked to the original statement, never automatically verified.
