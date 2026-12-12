@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus, Check, Eye, Eye, ChevronDown } from "lucide-react";
+import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus, Check, Eye, ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export type VaultDocument = {
