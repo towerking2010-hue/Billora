@@ -84,3 +84,5 @@ Suggested entities:
 - Workspace invitations are created through a server route using Supabase Auth admin invitation. Acceptance is verified against the signed-in email and invitation status in a security-definer RPC; revoked/expired invitations cannot add membership.
 
 - Gmail sync retains the message snippet and a bounded plain-text body copy as a private document for search/extraction; HTML is reduced to text. Users can disconnect and imported documents remain in their vault.
+
+- Gmail sync is resumable in 25-message batches using a server-only stored page cursor/query; the first pass searches recent financial email and subsequent runs use an incremental date query. It is manually triggered rather than a background worker.
