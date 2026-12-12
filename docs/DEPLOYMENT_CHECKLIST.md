@@ -1,58 +1,50 @@
-# Billora deployment checklist
+# Billora deployment and release checklist
 
-Billora's code and CI are in GitHub, but the cloud services must be configured before real financial data is used.
+Last checked: 2026-12-12
 
-## 1. Create Supabase project
-1. Create a Supabase project.
-2. In Project Settings → API, copy the project URL, publishable/anon key and service-role key.
-3. For the connected Billora Supabase project, the initial schema is present and migrations 0002–0018 have been applied and verified. Do not rerun 0001 against this project. Keep future migration files committed and applied in order.
-4. Configure Auth → URL Configuration with your final app URL and callback routes.
-5. Configure production SMTP for email confirmation, password reset and workspace invitations.
-6. Review Storage policies and enable automated backups / point-in-time recovery appropriate to your plan.
+## Connected production services
 
-## 2. Deploy the web app
-1. Import towerking2010-hue/Billora into Vercel.
-2. Set these environment variables in Vercel (Production and Preview only where appropriate):
-   - NEXT_PUBLIC_SUPABASE_URL
-   - NEXT_PUBLIC_SUPABASE_ANON_KEY
-   - NEXT_PUBLIC_APP_URL
-   - SUPABASE_SERVICE_ROLE_KEY
-   - GMAIL_TOKEN_ENCRYPTION_KEY
-   - GOOGLE_CLIENT_ID
-   - GOOGLE_CLIENT_SECRET
-   - GOOGLE_REDIRECT_URI (must exactly match the Google OAuth client's callback URL)
-   - GEMINI_API_KEY (optional for AI)
-   - GEMINI_MODEL (optional; default is gemini-3.8-flash)
-3. Generate GMAIL_TOKEN_ENCRYPTION_KEY with: openssl rand -base64 32
-4. Redeploy after setting environment variables.
-5. Never put the service-role key, Google client secret, Gemini API key or token-encryption key in NEXT_PUBLIC variables, browser code, GitHub commits or chat messages.
+- GitHub repository: `towerking2010-hue/Billora`.
+- Supabase project is connected. The production database has the baseline plus migrations through the three AED/Gmail-history migrations applied after `0020_restore_authenticated_table_grants` (23 recorded migrations in total, including the baseline outside this list).
+- Vercel production deployment is Ready on `main`, commit `ef10a0a7a2a29c6c764be4b557bf00ae237ea5b5`. GitHub Actions CI run #378 for that commit completed successfully.
+- The configured production environment includes the Supabase, Gmail OAuth/token-encryption, Gemini and app URL variables. Secret values must remain in the provider; never copy them into this file, GitHub, or chat.
+- Workspace default currency is AED.
 
-## 3. Configure Google Gmail access
-Follow GMAIL_SETUP.md:
-- Enable Gmail API in Google Cloud.
-- Configure the OAuth consent screen and authorized domain.
-- Add the exact redirect URI https://YOUR_APP_DOMAIN/api/gmail/callback.
-- Use the gmail.readonly scope only.
-- Complete Google's verification and any applicable restricted-scope security assessment before inviting public users.
+## Remaining owner-controlled setup
 
-## 4. Configure AI extraction and assistant
-- Create a Gemini API key in Google AI Studio and set GEMINI_API_KEY on the server.
-- Document extraction and assistant answers send the selected document or workspace financial records to Google's Gemini API. Make this clear in your privacy policy and user consent.
-- AI values remain unverified until a user reviews them.
+- [ ] Complete a real sign-in/sign-out/session-refresh test after the workspace grants repair. The historical runtime error `No workspace is associated with this account` was recorded before the grants migration; no recurrence was present in the latest 24-hour runtime-error check.
+- [ ] Configure and test a real SMTP sender for confirmation, password reset and invitation delivery. Supabase's default email sender is not a production mail service.
+- [ ] Complete Google OAuth consent-screen verification and any required restricted-scope assessment before public Gmail onboarding. OAuth/Gmail must be tested with the actual mailbox owner.
+- [ ] Enable leaked-password protection in Supabase Auth.
+- [ ] Publish owner-approved privacy policy, terms, retention/deletion policy and support contact.
+- [ ] Confirm a backup and restore procedure appropriate to the selected Supabase plan.
+- [ ] Complete an independent security review before importing real company financial records.
 
-## 5. Production validation before real data
-- Test sign-up, email confirmation, password reset and workspace invitations using real SMTP.
-- Test two separate users and confirm they cannot access each other's workspace rows or documents.
-- Test owner/admin/member/viewer permissions.
-- Test Gmail OAuth, revocation, incremental batches, duplicate handling and reconnect behavior.
-- Test PDF/image/CSV extraction with deliberately incorrect and incomplete examples.
-- Test monthly and project PDF generation and secure signed preview/download.
-- Verify backups, recovery, data deletion/export, monitoring, privacy policy and incident response.
-- Complete an independent security review. Do not market reports as audited accounts or tax advice.
+## Gmail behaviour and limitations
 
-## Current limits
-- Initial Gmail history search is limited to the most recent 18 months and processes 25 messages per manual batch. Continue pressing Sync next batch until caught up.
-- Bank-statement extraction creates draft rows; it does not reconcile opening/closing balances or connect directly to banks.
-- No scheduled background Gmail sync or automatic monthly report scheduler yet.
-- Currency conversion is not performed. Reports include only verified entries in the selected workspace/report currency.
-- The app is responsive and has an installable PWA manifest; sensitive data is not cached for offline use.
+- Incremental sync retains an 18-month fallback query when no prior sync cursor exists.
+- The explicit historical scan uses a separate persisted Gmail page token and query. With no dates supplied, it searches the configured finance/bank keyword set without an 18-month date cutoff.
+- Gmail sync processes up to 25 messages per request. A historical scan must be continued batch by batch until the UI reports that no more pages remain.
+- Email bodies and supported attachments are imported into the private document vault. Exact SHA-256 duplicates are skipped.
+- Gmail access is read-only. Imported copies remain in Billora after Gmail is disconnected; retention/deletion controls are still required.
+- There is no durable background queue or guaranteed scheduled Gmail sync. Sync is currently user-triggered.
+
+## Finance, extraction and reporting limitations
+
+- AI extraction produces suggestions/draft records; a person must review and verify them before they count in verified report totals.
+- Bank statement extraction does not yet reconcile opening/closing balances or automatically match statement lines against ledger entries.
+- Currency conversion is not implemented. Keep each currency separate; do not treat mixed-currency totals as a single amount.
+- XLSX parsing, broader fuzzy duplicate matching, annual close, XLSX report export, scheduled reports and exception notifications remain unfinished.
+- The assistant uses the configured Gemini model (current code default: `gemini-3.5-flash-lite`) and is grounded only in the bounded set of records loaded for a request; it is not a live Gmail search or audited accounting system.
+
+## Database security review
+
+- The `assistant_usage` table is RLS-enabled with no client policies by design; assistant quota accounting is server-side.
+- Four SECURITY DEFINER workspace functions are intentionally callable by authenticated users. Their current definitions use an empty search path and validate the caller with `auth.uid()`; do not revoke them blindly because workspace creation, membership checks and invitation acceptance depend on them.
+- The server-only assistant quota function is not executable by anon/authenticated roles.
+- Supabase's leaked-password protection warning remains open and should be enabled in Auth settings.
+- Performance advisor currently reports unused indexes; do not remove them solely from a low-traffic project's early usage statistics.
+
+## Release gate
+
+Do not use real customer or bank data until authentication/session behaviour, workspace isolation, Gmail OAuth and historical pagination, extraction review, signed document access, report accuracy, backups and privacy/retention have been tested end to end. Do not describe reports as audited financial statements, tax advice or bank-certified balances.
