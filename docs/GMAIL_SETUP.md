@@ -40,4 +40,4 @@ Generate a 32-byte encryption key and base64-encode it, for example with `openss
 
 
 ## AI extraction
-Set GEMINI_API_KEY and optionally GEMINI_MODEL (default: gemini-3.8-flash) in the server environment. Extraction currently accepts PDF, JPG, PNG, WebP and CSV up to 12 MiB. It returns proposed values, confidence, warnings and evidence quotes. It can prepare draft ledger entries, but it does not create verified ledger entries automatically. Excel documents remain stored and downloadable but are not yet parsed by the extraction endpoint.
+Set GEMINI_API_KEY and optionally GEMINI_MODEL (default: gemini-3.5-flash-lite) in the server environment. Extraction currently accepts PDF, JPG, PNG, WebP and CSV up to 12 MiB. It returns proposed values, confidence, warnings and evidence quotes. It can prepare draft ledger entries, but it does not create verified ledger entries automatically. Excel documents remain stored and downloadable but are not yet parsed by the extraction endpoint.
