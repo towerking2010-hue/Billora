@@ -22,7 +22,7 @@
 - [ ] Error handling, empty states and accessibility
 
 ## Phase 2 — Document vault
-- [ ] Private object storage and upload policies
+- [x] Private object storage and server-side upload validation policies
 - [x] Responsive desktop/mobile layout and installable PWA manifest
 - [x] Desktop/mobile file picker upload and mobile camera capture
 - [x] Document metadata and filename/vendor search
@@ -48,7 +48,8 @@
 - [x] Gmail connection status and disconnect
 - [x] Gmail read-only search and message metadata import
 - [x] Attachment retrieval, checksum dedupe and manual sync
-- [ ] Incremental cursor-based sync and retry queue
+- [x] Incremental cursor-based sync with persisted pagination cursor
+- [ ] Durable retry queue, quota backoff and detailed sync logs
 - [x] Basic last-sync/error status and user controls
 - [ ] Durable retry queue, quota backoff and detailed sync logs
 - [ ] Google OAuth verification requirements completed before public Gmail launch
