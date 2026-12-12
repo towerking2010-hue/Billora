@@ -12,6 +12,7 @@ function decimal(v:bigint){const n=v<0n?-v:v;return (v<0n?"-":"")+(n/SCALE).toSt
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){
  const {id}=await context.params;const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
+ if(workspace.role==="viewer")return NextResponse.json({error:"Your workspace role is read-only. Ask an owner or admin to create project reports."},{status:403});
  const {data:project,error:projectError}=await supabase.from("projects").select("id,name,description,reference_code,status,budget_amount,currency,start_date,end_date").eq("id",id).eq("workspace_id",workspace.id).single();
  if(projectError||!project)return NextResponse.json({error:"Project not found."},{status:404});
  const {data:rows,error}=await supabase.from("financial_transactions").select("id,kind,transaction_date,description,counterparty,amount,currency,category,review_status,is_internal_transfer,document_id").eq("workspace_id",workspace.id).eq("project_id",id).order("transaction_date",{ascending:true}).limit(5000);
