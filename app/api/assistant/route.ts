@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspaces/current";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime="nodejs";
 export async function POST(request:Request){
@@ -9,6 +10,12 @@ export async function POST(request:Request){
  const body=await request.json().catch(()=>null);const question=typeof body?.message==="string"?body.message.trim():"";
  if(!question||question.length>1200)return NextResponse.json({error:"Enter a question of up to 1,200 characters."},{status:400});
  const apiKey=process.env.GEMINI_API_KEY;if(!apiKey)return NextResponse.json({error:"The AI assistant is not configured. Add GEMINI_API_KEY to the server environment."},{status:503});
+ const admin=createAdminClient();
+ const since=new Date(Date.now()-60*60*1000).toISOString();
+ const {count:recentCount,error:usageError}=await admin.from("assistant_usage").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",since);
+ if(usageError)return NextResponse.json({error:"Could not check assistant usage limits."},{status:500});
+ if((recentCount??0)>=25)return NextResponse.json({error:"You have reached the assistant limit of 25 questions per hour. Please try again later."},{status:429});
+ await admin.from("assistant_usage").insert({user_id:user.id,workspace_id:workspace.id});
  const [tx,docs,projects,reports]=await Promise.all([
   supabase.from("financial_transactions").select("id,kind,transaction_date,description,counterparty,amount,currency,category,review_status,is_internal_transfer,project_id,document_id").eq("workspace_id",workspace.id).order("transaction_date",{ascending:false}).limit(600),
   supabase.from("documents").select("id,original_filename,kind,document_date,vendor_name,total_amount,currency,review_status,extraction_status,extraction_data").eq("workspace_id",workspace.id).order("created_at",{ascending:false}).limit(150),
