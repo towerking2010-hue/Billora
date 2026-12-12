@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { formatMoneyUnits, toMoneyUnits } from "@/lib/finance/money";
 import { ArrowDownLeft,ArrowUpRight,Wallet,FileText,FolderKanban,TrendingUp,Sparkles,ShieldCheck,Plus,ArrowUpRight as External,Clock3 } from "lucide-react";
 
-export type DashboardTransaction={id:string;kind:string;transaction_date:string;description:string;counterparty:string|null;amount:number|string;currency:string;category:string|null;review_status:string;document_id:string|null};
+export type DashboardTransaction={id:string;kind:string;transaction_date:string;description:string;counterparty:string|null;amount:number|string;currency:string;category:string|null;review_status:string;document_id:string|null;is_internal_transfer:boolean};
 type Doc={id:string;review_status:string};type Project={id:string;status:string};
 
 
