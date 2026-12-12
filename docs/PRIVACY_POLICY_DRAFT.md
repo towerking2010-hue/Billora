@@ -15,7 +15,7 @@ Depending on the features a user enables, Billora may process:
 - Files uploaded by users, including receipts, invoices, bills, bank statements, spreadsheets and generated reports.
 - Gmail information after a user explicitly connects an account, including matching message IDs, sender, subject, date, short snippets, bounded plain-text body content and supported attachments.
 - AI extraction results such as proposed dates, vendors, amounts, currencies, categories, confidence values and evidence quotes.
-- Usage and security records needed to operate the service, such as assistant request timestamps and audit metadata.
+- Usage and security records needed to operate the service, such as assistant request timestamps and operational security records.
 
 Billora does not ask for a user's bank password and does not currently connect directly to bank accounts.
 
