@@ -23,7 +23,8 @@
 
 ## Phase 2 — Document vault
 - [ ] Private object storage and upload policies
-- [x] Responsive desktop/mobile file picker upload (camera capture-specific flow remains open)
+- [x] Responsive desktop/mobile layout and installable PWA manifest
+- [x] Desktop/mobile file picker upload and mobile camera capture
 - [x] Document metadata and filename/vendor search
 - [ ] Tags and advanced filters
 - [x] Private signed file access and browser open/download
