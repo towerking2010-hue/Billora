@@ -12,5 +12,5 @@ export default async function ReportsPage(){
  const documentIds=(reports??[]).map(r=>r.pdf_document_id).filter((id):id is string=>Boolean(id));
  const {data:reportDocuments}=documentIds.length?await supabase.from("documents").select("id,original_filename,storage_path").in("id",documentIds):{data:[]};
  const savedReports=(reports??[]).map(r=>({...r,document:(reportDocuments??[]).find(d=>d.id===r.pdf_document_id)??null}));
- return <ReportsDashboard workspaceName={workspace.name} baseCurrency={workspace.base_currency} transactions={(tx??[]) as ReportTransaction[]} savedReports={savedReports}/>;
+ return <ReportsDashboard workspaceName={workspace.name} baseCurrency={workspace.base_currency} transactions={(tx??[]) as ReportTransaction[]} savedReports={savedReports} canGenerate={workspace.role!=="viewer"}/>;
 }
