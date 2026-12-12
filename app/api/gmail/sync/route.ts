@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { decryptToken } from "@/lib/gmail/crypto";
+import { getCurrentWorkspace } from "@/lib/workspaces/current";
 
 export const runtime="nodejs";
 const allowed=new Set(["application/pdf","image/jpeg","image/png","image/webp","text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-excel"]);
@@ -14,8 +15,8 @@ async function googleJson(url:string,token:string){const r=await fetch(url,{head
 
 export async function POST() {
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
- const {data:member}=await supabase.from("workspace_members").select("workspace_id").eq("user_id",user.id).order("joined_at",{ascending:true}).limit(1).maybeSingle();if(!member)return NextResponse.json({error:"Workspace not found"},{status:404});
- const admin=createAdminClient();const {data:connection,error:connectionError}=await admin.from("gmail_connections").select("*").eq("workspace_id",member.workspace_id).maybeSingle();
+ const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
+ const admin=createAdminClient();const {data:connection,error:connectionError}=await admin.from("gmail_connections").select("*").eq("workspace_id",workspace.id).maybeSingle();
  if(connectionError||!connection)return NextResponse.json({error:"Connect a Gmail account before syncing."},{status:400});
  try {
   const refreshToken=decryptToken(connection.refresh_token_ciphertext,connection.refresh_token_iv,connection.refresh_token_tag);
