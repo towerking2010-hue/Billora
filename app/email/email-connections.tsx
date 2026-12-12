@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Mail, ShieldCheck, RefreshCw, Unplug, ArrowLeft } from "lucide-react";
+import { Mail, ShieldCheck, RefreshCw, Unplug } from "lucide-react";
 
 type Connection={id:string;email_address:string;status:string;connected_at:string;last_sync_at:string|null;last_error:string|null;scopes:string[]};
 export function EmailConnections({connections:initial,initialNotice}:{connections:Connection[];initialNotice:string}) {
