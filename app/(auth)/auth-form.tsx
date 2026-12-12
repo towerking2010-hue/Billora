@@ -16,6 +16,21 @@ export function AuthForm({ mode }: Props) {
   const [busy, setBusy] = useState(false);
   const isSignup = mode === "signup";
 
+  async function ensureWorkspace(supabase: ReturnType<typeof createClient>) {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw userError ?? new Error("Your account session could not be verified.");
+    const { data: memberships, error: membershipError } = await supabase
+      .from("workspace_members").select("workspace_id").eq("user_id", user.id).limit(1);
+    if (membershipError) throw membershipError;
+    if (memberships?.length) return;
+    const { error: createError } = await supabase.rpc("create_workspace", {
+      workspace_name: "My workspace",
+      workspace_type: "personal",
+      workspace_currency: "AED",
+    });
+    if (createError) throw createError;
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -32,8 +47,13 @@ export function AuthForm({ mode }: Props) {
           },
         });
         if (error) throw error;
-        if (data.session) router.push("/dashboard");
-        else setMessage("Check your inbox to confirm your email, then sign in.");
+        if (data.session) {
+          await ensureWorkspace(supabase);
+          router.push("/dashboard");
+          router.refresh();
+        } else {
+          setMessage("Check your inbox to confirm your email. Billora will prepare your workspace when you confirm.");
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
