@@ -33,6 +33,7 @@ npm run dev
 ```
 
 Setup guides:
+- [Owner setup actions required](docs/OWNER_SETUP_REQUIRED.md)
 - [Deployment checklist](docs/DEPLOYMENT_CHECKLIST.md)
 - [Supabase setup](docs/SUPABASE_SETUP.md)
 - [Gmail OAuth setup](docs/GMAIL_SETUP.md)
@@ -43,7 +44,7 @@ Setup guides:
 - [Terms draft](docs/TERMS_DRAFT.md)
 
 ## Important production limitations
-Billora is still an actively developed application, not yet a production-ready financial service. You must configure a real Supabase project and apply migrations in order (0001 through 0015), configure Google OAuth and complete applicable Google verification before public Gmail use, and provide a Gemini API key if AI extraction is wanted. Live tenant-isolation, OAuth, storage, backup/restore and security tests have not yet been run against your own cloud project.
+Billora is still an actively developed application, not yet a production-ready financial service. You must configure a real Supabase project and apply migrations in order (0001 through 0016), configure Google OAuth and complete applicable Google verification before public Gmail use, and provide a Gemini API key if AI extraction is wanted. Live tenant-isolation, OAuth, storage, backup/restore and security tests have not yet been run against your own cloud project.
 
 Gmail sync currently imports message metadata and supported attachments; it does not yet automatically create verified ledger entries. Bank-statement extraction can propose individual transaction rows, which are added as unverified drafts for review. AI extraction creates draft candidate fields and never verifies them automatically. Direct bank connectivity, full statement reconciliation, multi-currency conversion, project-level permissions, automated background retries, scheduled reports, subscriptions, production monitoring, data export/deletion workflows and independent security review remain outstanding. Basic workspace invitations and member/viewer roles are implemented.
 
