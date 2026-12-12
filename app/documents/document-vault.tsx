@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus } from "lucide-react";
+import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 export type VaultDocument = {
@@ -42,6 +42,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [linked, setLinked] = useState(new Set(linkedDocumentIds));
   const [message, setMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const filtered = useMemo(() => documents.filter((doc) => doc.original_filename.toLowerCase().includes(query.toLowerCase()) || (doc.vendor_name ?? "").toLowerCase().includes(query.toLowerCase())), [documents, query]);
 
   async function upload(file?: File) {
@@ -116,6 +117,11 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     setLinked(old => new Set([...old, doc.id])); setMessage("Draft transaction added to the ledger. It remains unverified until you review it.");
   }
 
+  async function markReviewed(doc: VaultDocument) {
+    const supabase=createClient();const {error}=await supabase.from("documents").update({review_status:"verified"}).eq("id",doc.id).eq("workspace_id",workspaceId);
+    if(error){setMessage(error.message);return;}setDocuments(old=>old.map(item=>item.id===doc.id?{...item,review_status:"verified"}:item));setMessage("Document marked reviewed. This does not automatically verify its extracted financial values.");
+  }
+
   async function download(doc: VaultDocument) {
     const supabase = createClient();
     const { data, error } = await supabase.storage.from("billora-documents").createSignedUrl(doc.storage_path, 60);
@@ -142,6 +148,8 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
             <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <select value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
               <button onClick={() => inputRef.current?.click()} disabled={busy} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose file"}</button>
+              <button onClick={() => cameraRef.current?.click()} disabled={busy} className="flex h-10 items-center gap-2 rounded-xl border border-[#dfe9df] px-4 text-xs font-semibold text-[#45684f] sm:hidden">Take photo</button>
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => upload(e.target.files?.[0])}/>
               <input ref={inputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xls,.xlsx" className="hidden" onChange={(e) => upload(e.target.files?.[0])}/>
             </div>
           </div>
@@ -152,7 +160,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
             <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{documents.length} {documents.length === 1 ? "file" : "files"} in this workspace</p></div>
             <label className="flex h-9 items-center gap-2 rounded-xl border border-[#e5ebe4] px-3 text-[#8a958d]"><Search size={14}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search documents…" className="w-48 bg-transparent text-xs text-[#34483c] outline-none placeholder:text-[#a3aca6]"/></label>
           </div>
-          {filtered.length ? <div className="divide-y divide-[#f0f2ef]">{filtered.map((doc) => <div key={doc.id} className="flex items-center gap-3 px-4 py-4 md:px-5"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f0f5f0] text-[#588068]"><FileText size={18}/></div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-[#33463a]">{doc.original_filename}</p><p className="mt-1 text-[10px] text-[#8a958d]">{kindLabels[doc.kind]} · {formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}{doc.vendor_name ? " · "+doc.vendor_name : ""}{doc.total_amount && doc.currency ? " · "+new Intl.NumberFormat(undefined,{style:"currency",currency:doc.currency}).format(Number(doc.total_amount)) : ""}</p></div><span className="hidden rounded-lg bg-[#fff7e8] px-2 py-1 text-[9px] font-semibold text-[#98743b] sm:inline">{doc.review_status === "needs_review" ? "Needs review" : doc.review_status}</span><div className="flex shrink-0 items-center gap-1"><button onClick={() => extract(doc)} disabled={extracting===doc.id} title="Extract financial details" className="flex h-9 items-center gap-1 rounded-lg px-2 text-[10px] font-semibold text-[#438263] hover:bg-[#edf5ee] disabled:opacity-50"><Sparkles size={13}/>{extracting===doc.id?"Working…":"Extract"}</button>{doc.extraction_data && !linked.has(doc.id) && <button onClick={() => addToLedger(doc)} title="Create draft transaction" className="grid h-9 w-9 place-items-center rounded-lg text-[#438263] hover:bg-[#edf5ee]"><Plus size={15}/></button>}{linked.has(doc.id)&&<span className="hidden text-[9px] text-[#438263] sm:inline">In ledger</span>}<button onClick={() => download(doc)} aria-label={`Open or download ${doc.original_filename}`} className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><ArrowDownToLine size={16}/></button></div></div>)}</div> : <div className="flex flex-col items-center px-6 py-14 text-center"><FolderOpen size={27} className="mb-3 text-[#9aaca0]"/><p className="text-sm font-semibold text-[#53645a]">{query ? "No matching documents" : "Your vault is ready"}</p><p className="mt-1 text-xs text-[#98a39b]">{query ? "Try another filename or search term." : "Upload your first receipt, invoice or statement to get started."}</p></div>}
+          {filtered.length ? <div className="divide-y divide-[#f0f2ef]">{filtered.map((doc) => <div key={doc.id} className="flex items-center gap-3 px-4 py-4 md:px-5"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f0f5f0] text-[#588068]"><FileText size={18}/></div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-[#33463a]">{doc.original_filename}</p><p className="mt-1 text-[10px] text-[#8a958d]">{kindLabels[doc.kind]} · {formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}{doc.vendor_name ? " · "+doc.vendor_name : ""}{doc.total_amount && doc.currency ? " · "+new Intl.NumberFormat(undefined,{style:"currency",currency:doc.currency}).format(Number(doc.total_amount)) : ""}</p></div><span className="hidden rounded-lg bg-[#fff7e8] px-2 py-1 text-[9px] font-semibold text-[#98743b] sm:inline">{doc.review_status === "needs_review" ? "Needs review" : doc.review_status}</span><div className="flex shrink-0 items-center gap-1"><button onClick={() => extract(doc)} disabled={extracting===doc.id} title="Extract financial details" className="flex h-9 items-center gap-1 rounded-lg px-2 text-[10px] font-semibold text-[#438263] hover:bg-[#edf5ee] disabled:opacity-50"><Sparkles size={13}/>{extracting===doc.id?"Working…":"Extract"}</button>{doc.extraction_status === "completed" && !linked.has(doc.id) && <button onClick={() => addToLedger(doc)} title="Create draft transaction" className="grid h-9 w-9 place-items-center rounded-lg text-[#438263] hover:bg-[#edf5ee]"><Plus size={15}/></button>}{linked.has(doc.id)&&<span className="hidden text-[9px] text-[#438263] sm:inline">In ledger</span>}{doc.review_status==="needs_review"&&<button onClick={()=>markReviewed(doc)} title="Mark document reviewed" className="grid h-9 w-9 place-items-center rounded-lg text-[#438263] hover:bg-[#edf5ee]"><Check size={14}/></button>}<button onClick={() => download(doc)} aria-label={`Open or download ${doc.original_filename}`} className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><ArrowDownToLine size={16}/></button></div></div>)}</div> : <div className="flex flex-col items-center px-6 py-14 text-center"><FolderOpen size={27} className="mb-3 text-[#9aaca0]"/><p className="text-sm font-semibold text-[#53645a]">{query ? "No matching documents" : "Your vault is ready"}</p><p className="mt-1 text-xs text-[#98a39b]">{query ? "Try another filename or search term." : "Upload your first receipt, invoice or statement to get started."}</p></div>}
         </section>
         <p className="mt-5 text-center text-[10px] leading-5 text-[#98a39b]">Original files are stored separately from your email or device. Extracted financial details still require review before they are used in reports.</p>
       </div>
