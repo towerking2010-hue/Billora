@@ -9,7 +9,6 @@ type Doc={id:string;review_status:string};type Project={id:string;status:string}
 const money=(n:number,c:string)=>new Intl.NumberFormat(undefined,{style:"currency",currency:c,maximumFractionDigits:2}).format(n);
 
 export function DashboardView({workspaceName,currency,transactions,monthTransactions,pendingCount,documents,projects,emailConnected}:{workspaceName:string;currency:string;transactions:DashboardTransaction[];monthTransactions:DashboardTransaction[];pendingCount:number;documents:Doc[];projects:Project[];emailConnected:boolean}) {
- const month=new Date().toISOString().slice(0,7);
  const current=monthTransactions.filter(t=>t.currency===currency&&t.review_status==="verified");
  const totals=useMemo(()=>current.reduce((a,t)=>{if(t.kind==="transfer")return a;const v=Number(t.amount);if(t.kind==="income")a.income+=v;if(t.kind==="expense"||t.kind==="fee")a.expenses+=v;if(t.kind==="refund")a.expenses-=v;return a;},{income:0,expenses:0}),[current]);
  const pending=pendingCount;
