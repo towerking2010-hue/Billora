@@ -16,7 +16,7 @@
 - [ ] Verify email confirmation and full auth flow against a configured Supabase project
 - [x] Business workspace creation and invitation flow (new-user invitations; existing-user invitation delivery still needs an email workflow)
 - [x] Add initial PostgreSQL schema and workspace-scoped RLS policies
-- [ ] Run migrations 0001–0016 and test tenant isolation against a live Supabase project
+- [ ] Run migrations 0001–0017 and test tenant isolation against a live Supabase project
 - [x] Add secure SSR session refresh and profile foundation
 - [x] Profile editing, workspace selection and team settings UI
 - [ ] Production session review
@@ -74,7 +74,8 @@
 - [x] Archived PDF and CSV export
 - [ ] XLSX export
 - [x] Workspace-scoped AI assistant grounded in authorized financial records (requires GEMINI_API_KEY)
-- [ ] Persisted assistant conversations, richer document retrieval and usage controls
+- [x] Atomic per-user assistant hourly request limit
+- [ ] Persisted assistant conversations and richer document retrieval
 - [ ] Scheduled reports and exception notifications
 
 ## Phase 7 — Release
