@@ -69,7 +69,8 @@
 - [ ] Direct drill-down navigation from archived PDF
 - [x] Archived PDF and CSV export
 - [ ] XLSX export
-- [ ] AI assistant grounded in authorized, verified records
+- [x] Workspace-scoped AI assistant grounded in authorized financial records (requires GEMINI_API_KEY)
+- [ ] Persisted assistant conversations, richer document retrieval and usage controls
 - [ ] Scheduled reports and exception notifications
 
 ## Phase 7 — Release
