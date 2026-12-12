@@ -13,11 +13,14 @@ The codebase is ready for external service configuration, but the live product c
 
 7. In **Authentication → URL Configuration**, set the Site URL and add /auth/callback to the allowed redirect URLs for local development and the final production host.
 8. Configure a real SMTP sender before relying on confirmation, password-reset or invitation emails.
+9. In **Authentication → Security and Protection**, enable **Leaked Password Protection** if the project plan exposes the setting. This rejects passwords found in known breach datasets. If the control is unavailable on the current plan, record that as an accepted launch limitation and require strong unique passwords plus MFA for privileged Google/Supabase accounts.
 
 Required Supabase environment values:
 - NEXT_PUBLIC_SUPABASE_URL
 - NEXT_PUBLIC_SUPABASE_ANON_KEY
 - SUPABASE_SERVICE_ROLE_KEY (server only)
+
+The database advisor may flag four SECURITY DEFINER functions as executable by authenticated users. The two membership helpers are intentionally callable because workspace RLS policies use them; they use an empty search_path and constrain checks to auth.uid(). The workspace creation and invitation acceptance functions are also intentional authenticated entry points and validate the caller identity. Do not revoke their authenticated EXECUTE grants without first replacing the dependent signup/invitation flows and RLS policies. Re-review their definitions and grants during any security audit.
 
 ## 2. Enable document extraction and the assistant
 
