@@ -20,5 +20,5 @@ export default async function DashboardPage(){
   supabase.from("monthly_reports").select("id",{count:"exact",head:true}).eq("workspace_id",workspace.id).eq("period_start",previousStart)
  ]);
  if(tx.error||monthTx.error||docs.error||projects.error||email.error||pending.error||previousCount.error||previousReport.error)throw new Error("Unable to load your dashboard.");
- return <DashboardView workspaceName={workspace.name} currency={workspace.base_currency} transactions={(tx.data??[]) as DashboardTransaction[]} monthTransactions={(monthTx.data??[]) as DashboardTransaction[]} pendingCount={pending.count??0} documents={docs.data??[]} projects={projects.data??[]} emailConnected={Boolean(email.data)} autoReportMonth={(previousCount.count??0)>0&&(previousReport.count??0)===0?previousMonth:null}/>;
+ return <DashboardView workspaceName={workspace.name} currency={workspace.base_currency} transactions={(tx.data??[]) as DashboardTransaction[]} monthTransactions={(monthTx.data??[]) as DashboardTransaction[]} pendingCount={pending.count??0} documents={docs.data??[]} projects={projects.data??[]} emailConnected={Boolean(email.data)} canEdit={workspace.role!=="viewer"} autoReportMonth={(previousCount.count??0)>0&&(previousReport.count??0)===0?previousMonth:null}/>;
 }
