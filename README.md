@@ -12,7 +12,8 @@ Billora is a multi-user financial workspace for individuals and businesses. It b
 - Document search and metadata; optional Gemini extraction for PDFs, images and CSV, with confidence/evidence and human review.
 - Transaction ledger with create, edit, delete, review status, categories, project association and source-document linkage.
 - Projects with budgets, dates, statuses and verified currency-matched income/cost summaries.
-- Monthly reporting with currency-aware totals, pending-record disclosure, CSV export, saved snapshots and archived PDF generation.
+- Monthly reporting with currency-aware totals, pending-record disclosure, CSV export, saved snapshots, archived PDF generation and report history.
+- Project close reports with verified income/costs, budgets, transaction detail and archived PDF.
 - Gmail read-only OAuth scaffolding, encrypted refresh-token storage and attachment import into the private vault.
 
 ## Technology
@@ -40,6 +41,6 @@ Setup guides:
 ## Important production limitations
 Billora is still an actively developed application, not yet a production-ready financial service. You must configure a real Supabase project and apply migrations in order (0001 through 0007), configure Google OAuth and complete applicable Google verification before public Gmail use, and provide a Gemini API key if AI extraction is wanted. Live tenant-isolation, OAuth, storage, backup/restore and security tests have not yet been run against your own cloud project.
 
-Gmail sync currently imports message metadata and supported attachments; it does not yet automatically create verified ledger entries. AI extraction creates draft candidate fields and never verifies them automatically. Bank connectivity, statement reconciliation, multi-currency conversion, invitations/team administration, automated background retries, scheduled reports, subscriptions, production monitoring and independent security review remain outstanding.
+Gmail sync currently imports message metadata and supported attachments; it does not yet automatically create verified ledger entries. Bank-statement extraction can propose individual transaction rows, which are added as unverified drafts for review. AI extraction creates draft candidate fields and never verifies them automatically. Bank connectivity, statement reconciliation, multi-currency conversion, invitations/team administration, automated background retries, scheduled reports, subscriptions, production monitoring and independent security review remain outstanding.
 
 Do not upload real financial records until you have configured the production project, reviewed access policies, enabled backups and completed the required security checks.
