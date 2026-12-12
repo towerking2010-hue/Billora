@@ -56,6 +56,7 @@
 - [x] Separate resumable historical Gmail search with optional date range and no default age cutoff
 - [x] Import email body evidence and supported attachments into private storage with exact duplicate checks
 - [x] Basic last-sync/error status and user controls
+- [x] User-selectable historical Gmail date-range controls in the connection UI
 - [ ] Durable retry queue, quota backoff and detailed sync logs
 - [ ] Google OAuth verification requirements completed before public Gmail launch
 
@@ -71,6 +72,7 @@
 
 ## Phase 6 — Reports and assistant
 - [x] Monthly verified-record reporting and saved report snapshots
+- [x] Monthly PDF and CSV reports include imported Gmail evidence metadata separately from verified ledger totals
 - [ ] Annual close workflow
 - [x] Project close PDF reports archived in the document vault
 - [x] Report transaction detail and evidence-link indicators
