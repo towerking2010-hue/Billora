@@ -12,5 +12,5 @@ export default async function ProjectsPage(){
   supabase.from("financial_transactions").select("project_id,kind,amount,currency,review_status,is_internal_transfer").eq("workspace_id",workspace.id).not("project_id","is",null)
  ]);
  if(projects.error||tx.error)throw new Error("Unable to load project records.");
- return <ProjectsManager workspaceId={workspace.id} userId={user.id} initialProjects={(projects.data??[]) as ProjectRow[]} transactions={(tx.data??[]) as ProjectTransaction[]}/>;
+ return <ProjectsManager workspaceId={workspace.id} userId={user.id} initialProjects={(projects.data??[]) as ProjectRow[]} transactions={(tx.data??[]) as ProjectTransaction[]} canEdit={workspace.role!=="viewer"} canDelete={["owner","admin"].includes(workspace.role)}/>;
 }
