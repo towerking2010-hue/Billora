@@ -1,0 +1,11 @@
+project_id = "billora"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+# Keep the hosted project's PostgreSQL major version authoritative.
+# Local Supabase development can override this when needed.
