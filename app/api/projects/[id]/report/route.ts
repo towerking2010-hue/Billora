@@ -19,6 +19,8 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
  const records=rows??[];const verified=records.filter(r=>r.review_status==="verified"&&r.currency===project.currency&&!r.is_internal_transfer&&r.kind!=="transfer");
  const pending=records.filter(r=>r.review_status!=="verified");
  const totals=verified.reduce((a,r)=>{const v=units(r.amount);if(r.kind==="income")a.income+=v;if(r.kind==="expense"||r.kind==="fee")a.costs+=v;if(r.kind==="refund")a.costs-=v;return a;},{income:0n,costs:0n});
+ const budget=project.budget_amount===null?null:units(project.budget_amount);
+ const budgetRemaining=budget===null?null:budget-totals.costs;
  const admin=createAdminClient();const {data:previous,error:prevError}=await admin.from("project_reports").select("report_version").eq("workspace_id",workspace.id).eq("project_id",id).order("report_version",{ascending:false}).limit(1);
  if(prevError)return NextResponse.json({error:"Could not determine report version."},{status:500});
  const version=(previous?.[0]?.report_version??0)+1;const filename=`Billora Project Close - ${project.name} v${version}.pdf`;
