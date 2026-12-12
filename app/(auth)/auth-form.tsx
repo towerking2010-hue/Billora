@@ -32,12 +32,12 @@ export function AuthForm({ mode }: Props) {
           },
         });
         if (error) throw error;
-        if (data.session) router.push("/");
+        if (data.session) router.push("/dashboard");
         else setMessage("Check your inbox to confirm your email, then sign in.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
-        router.push("/");
+        router.push("/dashboard");
         router.refresh();
       }
     } catch (error) {
