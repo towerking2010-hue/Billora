@@ -27,10 +27,15 @@ function header(headers:{name:string;value:string}[]|undefined,name:string){retu
 function docKind(name:string):"receipt"|"invoice"|"bank_statement"|"bill"|"other"{const n=name.toLowerCase();if(n.includes("statement"))return "bank_statement";if(n.includes("invoice"))return "invoice";if(n.includes("receipt"))return "receipt";if(n.includes("bill"))return "bill";return "other";}
 async function googleJson(url:string,token:string){const r=await fetch(url,{headers:{Authorization:"Bearer "+token}});const body=await r.json();if(!r.ok)throw new Error(body.error?.message??"Gmail API request failed.");return body;}
 
-export async function POST() {
+export async function POST(request:Request) {
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
  if(workspace.role==="viewer")return NextResponse.json({error:"Your workspace role is read-only. Ask an owner or admin to sync Gmail."},{status:403});
+ const body=await request.json().catch(()=>({}));
+ const historical=body?.historical===true;
+ const startDate=typeof body?.startDate==="string"?body.startDate:null;
+ const endDate=typeof body?.endDate==="string"?body.endDate:null;
+ if((startDate&&!/^\d{4}-\d{2}-\d{2}$/.test(startDate))||(endDate&&!/^\d{4}-\d{2}-\d{2}$/.test(endDate))||(startDate&&endDate&&startDate>endDate))return NextResponse.json({error:"Choose a valid date range."},{status:400});
  const admin=createAdminClient();const {data:connection,error:connectionError}=await admin.from("gmail_connections").select("*").eq("workspace_id",workspace.id).maybeSingle();
  if(connectionError||!connection)return NextResponse.json({error:"Connect a Gmail account before syncing."},{status:400});
  try {
@@ -39,8 +44,10 @@ export async function POST() {
   const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.access_token)throw new Error("Gmail authorization expired. Disconnect and reconnect your Google account.");
   const accessToken=tokenData.access_token as string;
   const lastSyncDate=connection.last_sync_at?new Date(new Date(connection.last_sync_at).getTime()-24*60*60*1000).toISOString().slice(0,10).replace(/-/g,"/"):null;
-  const gmailQuery=connection.sync_query||(lastSyncDate?`after:${lastSyncDate} {receipt invoice statement bill "payment received" "order confirmation" "payment confirmation" "transaction alert" salary deposit withdrawal "credit card" "tax invoice" purchase paid}`:'newer_than:18m {receipt invoice statement bill "payment received" "order confirmation"}');
-  const url=new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");url.searchParams.set("maxResults","25");url.searchParams.set("q",gmailQuery);if(connection.sync_page_token)url.searchParams.set("pageToken",connection.sync_page_token);
+  const terms='{bank statement "account statement" statement bank invoice receipt bill "payment received" "payment confirmation" "transaction alert" salary deposit withdrawal transfer "credit card" "debit card" "tax invoice" paid payment remittance "fund transfer" "account activity"}';
+  const continuing=historical&&Boolean(connection.sync_page_token&&connection.sync_query);
+  const gmailQuery=continuing?connection.sync_query:historical?((startDate?"after:"+startDate.replace(/-/g,"/")+" ":"")+(endDate?"before:"+endDate.replace(/-/g,"/")+" ":"")+terms):(connection.sync_query||(lastSyncDate?"after:"+lastSyncDate+" "+terms:'newer_than:18m '+terms));
+  const url=new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");url.searchParams.set("maxResults","25");url.searchParams.set("q",gmailQuery);if(continuing||(!historical&&connection.sync_page_token))url.searchParams.set("pageToken",connection.sync_page_token);
   const list=await googleJson(url.toString(),accessToken);
   const messages=(list.messages??[]) as {id:string;threadId:string}[];
   const nextPageToken=(list.nextPageToken??null) as string|null;
