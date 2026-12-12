@@ -13,6 +13,7 @@ Billora is a multi-user financial workspace for individuals and businesses. It b
 - Transaction ledger with create, edit, delete, review status, categories, project association and source-document linkage.
 - Projects with budgets, dates, statuses and verified currency-matched income/cost summaries.
 - Monthly reporting with currency-aware totals, pending-record disclosure, CSV export, saved snapshots, archived PDF generation and report history.
+- Workspace-grounded AI financial assistant using verified/pending ledger records, project summaries and extracted document metadata.
 - Project close reports with verified income/costs, budgets, transaction detail and archived PDF.
 - Gmail read-only OAuth scaffolding, encrypted refresh-token storage and attachment import into the private vault.
 
