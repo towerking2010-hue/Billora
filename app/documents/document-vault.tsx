@@ -35,7 +35,7 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDocumentIds,canEdit }: { workspaceId: string; userId: string; initialDocuments: VaultDocument[]; linkedDocumentIds: string[]; canEdit:boolean }) {
+export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDocumentIds, projects,canEdit }: { workspaceId: string; userId: string; initialDocuments: VaultDocument[]; linkedDocumentIds: string[]; projects:{id:string;name:string}[]; canEdit:boolean }) {
   const [documents, setDocuments] = useState(initialDocuments);
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | VaultDocument["kind"]>("all");
@@ -44,6 +44,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [projectId,setProjectId]=useState("");
   const [busy, setBusy] = useState(false);
   const [extracting, setExtracting] = useState<string | null>(null);
+  const [bulkExtracting,setBulkExtracting]=useState(false);
   const [linked, setLinked] = useState(new Set(linkedDocumentIds));
   const [message, setMessage] = useState("");
   const [reviewing, setReviewing] = useState<string | null>(null);
