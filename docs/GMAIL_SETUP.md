@@ -27,7 +27,9 @@ Generate a 32-byte encryption key and base64-encode it, for example with `openss
 - Saves meaningful email bodies as private searchable text documents, which can also be sent through the AI extraction workflow.
 - Imports supported PDF, JPEG, PNG, WebP, CSV and Excel attachments (up to 25 MiB each) into Billora's private document bucket.
 - Uses SHA-256 and Gmail source references to skip duplicate attachments.
-- Does not yet create ledger transactions or parse amounts. Imported records remain unverified until extraction and human review are implemented.
+- Gmail sync does not create ledger transactions automatically. Open imported documents in the vault, run AI extraction where supported, inspect the extracted values and evidence, then add draft ledger entries for human review.
+- Each sync processes one page of up to 25 messages. If more results remain, select **Sync next batch** until the mailbox search is complete.
+- The message body is stored as a private text document when it contains meaningful content. Users should be told clearly that this copies email content into Billora storage; deleting the original email does not delete the imported copy.
 
 ## Operational notes
 - Gmail API quotas and OAuth verification requirements apply.
@@ -37,4 +39,4 @@ Generate a 32-byte encryption key and base64-encode it, for example with `openss
 
 
 ## AI extraction
-Set GEMINI_API_KEY and optionally GEMINI_MODEL (default: gemini-3.8-flash) in the server environment. Extraction currently accepts PDF, JPG, PNG, WebP and CSV up to 12 MiB. It returns proposed values, confidence, warnings and evidence quotes. It does not create a verified ledger entry. Excel documents remain stored and downloadable but are not yet parsed by the extraction endpoint.
+Set GEMINI_API_KEY and optionally GEMINI_MODEL (default: gemini-3.8-flash) in the server environment. Extraction currently accepts PDF, JPG, PNG, WebP and CSV up to 12 MiB. It returns proposed values, confidence, warnings and evidence quotes. It can prepare draft ledger entries, but it does not create verified ledger entries automatically. Excel documents remain stored and downloadable but are not yet parsed by the extraction endpoint.
