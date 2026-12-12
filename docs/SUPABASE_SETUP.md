@@ -1,6 +1,6 @@
 # Supabase setup
 
-Migrations 0001–0016 create user profiles, personal and business workspaces, membership, projects, document metadata, financial transactions, audit events, monthly report snapshots, Gmail connection/import metadata, extraction fields, and a private document bucket. Apply them in numeric order.
+Migrations 0001–0017 create user profiles, personal and business workspaces, membership, projects, document metadata, financial transactions, audit events, monthly report snapshots, Gmail connection/import metadata, extraction fields, and a private document bucket. Apply them in numeric order.
 
 ## 1. Create a project
 1. Create a Supabase project in the region appropriate for your users.
@@ -15,10 +15,10 @@ Run the Supabase CLI from the repository root:
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
-# Apply all migrations 0001–0016
+# Apply all migrations 0001–0017
 ```
 
-If you use the SQL Editor instead, run every migration file from `supabase/migrations/` in numeric order (0001, 0002, …, 0016). Do not run only 0001.
+If you use the SQL Editor instead, run every migration file from `supabase/migrations/` in numeric order (0001, 0002, …, 0017). Do not run only 0001.
 
 ## 3. Configure authentication
 In Authentication → URL Configuration:
