@@ -69,3 +69,11 @@ Suggested entities:
 - Data export/deletion workflows
 - Accessibility, mobile, browser and security testing
 - Terms, privacy policy and retention disclosures
+
+
+## Implemented integration boundaries
+- Gmail OAuth uses the gmail.readonly scope, a short-lived HttpOnly state cookie, and AES-256-GCM encrypted refresh tokens. The service-role key and token-encryption key are server-only.
+- Gmail sync imports recent message metadata and supported attachments into a private bucket; extraction never auto-verifies or posts transactions.
+- Document upload passes through a server endpoint that checks file extension, MIME mapping, magic bytes, size and SHA-256 before private storage. Authenticated browser roles have read access only to stored objects; writes use server routes.
+- Gemini extraction uses a server-side key, strict JSON response schema, date/amount validation, confidence and evidence quotes. Original files are not modified.
+- Monthly PDFs are generated server-side, stored as documents in the private bucket and linked to versioned report snapshots.
