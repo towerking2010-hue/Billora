@@ -2,40 +2,44 @@
 
 **Every transaction. Every document. One place.**
 
-Billora is a multi-user financial intelligence platform for individuals and businesses. It brings together financial email discovery, durable document storage, transaction organization, project accounting and explainable monthly reporting.
+Billora is a multi-user financial workspace for individuals and businesses. It brings together uploaded evidence, read-only Gmail imports, a reviewable transaction ledger, project budgets and traceable monthly reports.
 
-## Product principles
-- Financial records are traceable to original source documents.
-- AI extraction is assistive: uncertain values require human review.
-- Each user's data is isolated and private by default.
-- Original documents are preserved independently of Gmail and device galleries.
-- Reports distinguish verified facts, estimates and AI-generated observations.
+## Implemented application features
+- Email/password sign-up, sign-in, email confirmation callback and password reset.
+- Personal workspace creation at registration; additional personal/business workspace creation and workspace switching.
+- Workspace-scoped database policies and private document storage.
+- Server-validated document upload (PDF, JPEG, PNG, WebP, CSV, XLS/XLSX), 25 MB limit, SHA-256 duplicate detection and secure signed access.
+- Document search and metadata; optional Gemini extraction for PDFs, images and CSV, with confidence/evidence and human review.
+- Transaction ledger with create, edit, delete, review status, categories, project association and source-document linkage.
+- Projects with budgets, dates, statuses and verified currency-matched income/cost summaries.
+- Monthly reporting with currency-aware totals, pending-record disclosure, CSV export, saved snapshots and archived PDF generation.
+- Gmail read-only OAuth scaffolding, encrypted refresh-token storage and attachment import into the private vault.
 
 ## Technology
 - Next.js App Router + TypeScript + Tailwind CSS
-- Supabase Auth, PostgreSQL and private Storage
-- Gmail API integration planned with least-privilege OAuth scopes
-- Background processing planned for imports, OCR and report generation
+- Supabase Auth, PostgreSQL, row-level security and private Storage
+- Google Gmail API (gmail.readonly) for financial email discovery and attachment import
+- Gemini Developer API for optional server-side document extraction
+- GitHub Actions typecheck and production build
 
 ## Local development
 ```bash
 npm install
 cp .env.example .env.local
-# Add your Supabase project URL and publishable/anon key to .env.local
+# Configure Supabase values. Optional integrations need their own credentials.
 npm run dev
 ```
 
-See [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md) to configure Supabase and apply the initial migration.
+Setup guides:
+- [Supabase setup](docs/SUPABASE_SETUP.md)
+- [Gmail OAuth setup](docs/GMAIL_SETUP.md)
+- [Product specification](docs/PRODUCT_SPEC.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Delivery roadmap](docs/ROADMAP.md)
 
-## Current implementation status
-- Responsive dashboard preview (all financial figures are sample data)
-- Email/password authentication UI, password reset flow and Supabase SSR session refresh
-- Automatic personal workspace creation on new account registration
-- Initial multi-tenant schema with workspace-scoped row-level security
-- Private document bucket and role-aware storage policies
-- Project, document, transaction and audit metadata foundations
+## Important production limitations
+Billora is still an actively developed application, not yet a production-ready financial service. You must configure a real Supabase project and apply migrations in order (0001 through 0007), configure Google OAuth and complete applicable Google verification before public Gmail use, and provide a Gemini API key if AI extraction is wanted. Live tenant-isolation, OAuth, storage, backup/restore and security tests have not yet been run against your own cloud project.
 
-## Not yet production-ready
-The Supabase project must still be configured and the migration/security policies tested in a live environment. Document upload and retrieval UI, Gmail connection, bank imports, OCR/AI extraction, accounting workflows, and report generation are not implemented yet. Do not upload real financial documents or connect real financial accounts to an unverified deployment.
+Gmail sync currently imports message metadata and supported attachments; it does not yet automatically create verified ledger entries. AI extraction creates draft candidate fields and never verifies them automatically. Bank connectivity, statement reconciliation, multi-currency conversion, invitations/team administration, automated background retries, scheduled reports, subscriptions, production monitoring and independent security review remain outstanding.
 
-Read [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md), and [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
+Do not upload real financial records until you have configured the production project, reviewed access policies, enabled backups and completed the required security checks.
