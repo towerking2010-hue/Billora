@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Plus, Check, Eye, ChevronDown } from "lucide-react";
+import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, Sparkles, Check, Eye, ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatMoneyUnits, toMoneyUnits } from "@/lib/finance/money";
 
@@ -204,7 +204,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
                 <span className="hidden rounded-lg bg-[#fff7e8] px-2 py-1 text-[9px] font-semibold text-[#98743b] sm:inline">{doc.review_status === "needs_review" ? "Needs review" : doc.review_status}</span>
                 <div className="flex shrink-0 items-center gap-1">
                   {canEdit&&doc.extraction_status === "completed" ? <button onClick={() => setReviewing(reviewing === doc.id ? null : doc.id)} title="Review extracted details" className="flex h-9 items-center gap-1 rounded-lg px-2 text-[10px] font-semibold text-[#438263] hover:bg-[#edf5ee]"><Eye size={13}/><span className="hidden sm:inline">Review</span><ChevronDown size={12}/></button> : canEdit ? <button onClick={() => extract(doc)} disabled={extracting===doc.id} title="Extract financial details" className="flex h-9 items-center gap-1 rounded-lg px-2 text-[10px] font-semibold text-[#438263] hover:bg-[#edf5ee] disabled:opacity-50"><Sparkles size={13}/>{extracting===doc.id?"Working…":"Extract"}</button> : null}
-                  {canEdit&&doc.extraction_status === "completed" && !linked.has(doc.id) && <button onClick={() => addToLedger(doc)} title="Create draft transaction(s)" className="grid h-9 w-9 place-items-center rounded-lg text-[#438263] hover:bg-[#edf5ee]"><Plus size={15}/></button>}
+                  
                   {linked.has(doc.id)&&<span className="hidden text-[9px] text-[#438263] sm:inline">In ledger</span>}
                   {canEdit&&doc.review_status==="needs_review"&&<button onClick={()=>markReviewed(doc)} title="Mark document reviewed" className="grid h-9 w-9 place-items-center rounded-lg text-[#438263] hover:bg-[#edf5ee]"><Check size={14}/></button>}
                   <button onClick={() => openDocument(doc)} aria-label={`Preview ${doc.original_filename}`} title="Preview" className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><Eye size={15}/></button><button onClick={() => download(doc)} aria-label={`Download ${doc.original_filename}`} title="Download" className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><ArrowDownToLine size={16}/></button>
