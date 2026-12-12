@@ -87,7 +87,9 @@
 ## Phase 7 — Release
 - [ ] Subscription/usage controls
 - [ ] Privacy policy, terms and data retention controls
-- [ ] Security testing and independent review
+- [x] Enable RLS on all public application tables and remove anonymous table/function grants
+- [x] Remove authenticated browser TRUNCATE, TRIGGER and REFERENCES privileges while preserving row-level CRUD grants
+- [ ] Tenant-isolation penetration tests and independent security review
 - [ ] Backup and restore validation
 - [ ] Load, mobile, accessibility and cross-browser testing
 - [ ] Production deployment and monitoring — deployment build is passing; end-to-end runtime validation remains open
