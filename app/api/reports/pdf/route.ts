@@ -14,9 +14,11 @@ export async function POST(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
  if(workspace.role==="viewer")return NextResponse.json({error:"Your workspace role is read-only. Ask an owner or admin to create reports."},{status:403});
- const body=await request.json().catch(()=>null);const month=body?.month;
- if(typeof month!=="string"||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return NextResponse.json({error:"Choose a valid report month."},{status:400});
- const {start,end}=dateRange(month);
+ const body=await request.json().catch(()=>null);const month=body?.month;const startDate=body?.startDate;const endDate=body?.endDate;
+ let start:string,end:string,periodLabel:string;
+ if(typeof month==="string"&&/^\d{4}-(0[1-9]|1[0-2])$/.test(month)){({start,end}=dateRange(month));periodLabel="Monthly financial report";}
+ else if(typeof startDate==="string"&&typeof endDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(startDate)&&/^\d{4}-\d{2}-\d{2}$/.test(endDate)&&startDate<=endDate){start=startDate;end=endDate;periodLabel="Custom date-range financial report";}
+ else return NextResponse.json({error:"Choose a valid month or date range."},{status:400});
  const {data:records,error:recordsError}=await supabase.from("financial_transactions").select("id,kind,transaction_date,description,counterparty,amount,currency,category,review_status,is_internal_transfer,document_id,project_id").eq("workspace_id",workspace.id).gte("transaction_date",start).lte("transaction_date",end).order("transaction_date",{ascending:true}).limit(5000);
  if(recordsError)return NextResponse.json({error:"Could not load transactions for this report."},{status:500});
  const rows=records??[];const verified=rows.filter(r=>r.review_status==="verified");const pending=rows.filter(r=>r.review_status==="needs_review");const rejected=rows.filter(r=>r.review_status==="rejected");const scoped=verified.filter(r=>r.currency===workspace.base_currency);
@@ -24,11 +26,11 @@ export async function POST(request:Request){
  const categories=new Map<string,bigint>();scoped.forEach(r=>{if(r.is_internal_transfer||!["expense","fee","refund"].includes(r.kind))return;const name=r.category||"Uncategorized";const amount=units(r.amount)*(r.kind==="refund"?-1n:1n);categories.set(name,(categories.get(name)??0n)+amount);});
  const admin=createAdminClient();const {data:previous,error:previousError}=await admin.from("monthly_reports").select("report_version").eq("workspace_id",workspace.id).eq("period_start",start).eq("period_end",end).eq("currency",workspace.base_currency).order("report_version",{ascending:false}).limit(1);
  if(previousError)return NextResponse.json({error:"Could not determine report version."},{status:500});
- const version=(previous?.[0]?.report_version??0)+1;const filename=`Billora Monthly Report ${month} v${version}.pdf`;
+ const version=(previous?.[0]?.report_version??0)+1;const filename=`Billora Financial Report ${start} to ${end} v${version}.pdf`;
  try{
   const pdf=new jsPDF({unit:"mm",format:"a4"});let y=20;const left=18;const width=174;
   const add=(text:string,size=10,bold=false,color=[42,62,49])=>{pdf.setFont("helvetica",bold?"bold":"normal");pdf.setFontSize(size);pdf.setTextColor(color[0],color[1],color[2]);const lines=pdf.splitTextToSize(text,width);if(y+lines.length*(size*0.45)>278){pdf.addPage();y=20;}pdf.text(lines,left,y);y+=lines.length*(size*0.45)+3;};
-  add("billora",22,true,[40,91,67]);add("Monthly financial report",16,true);add(workspace.name,11);add(`Period: ${start} to ${end}   |   Currency: ${workspace.base_currency}`,9,false,[105,120,109]);y+=3;
+  add("billora",22,true,[40,91,67]);add(periodLabel,16,true);add(workspace.name,11);add(`Period: ${start} to ${end}   |   Currency: ${workspace.base_currency}`,9,false,[105,120,109]);y+=3;
   add("EXECUTIVE SUMMARY",10,true,[47,118,91]);
   add("Verified income: "+decimal(totals.income),11,true);add("Net expenses: "+decimal(totals.expenses),11,true);add("Net cash flow: "+decimal(totals.income-totals.expenses),13,true,[40,91,67]);
   add(`Records in period: ${rows.length} | Verified: ${verified.length} | Needs review: ${pending.length} | Rejected: ${rejected.length}`,9);
@@ -41,7 +43,7 @@ export async function POST(request:Request){
   add("Evidence linkage: "+scoped.filter(r=>r.document_id).length+" of "+scoped.length+" included records link to a stored source document.",8,false,[105,120,109]);
   const buffer=Buffer.from(pdf.output("arraybuffer"));const sha256=createHash("sha256").update(buffer).digest("hex");const id=crypto.randomUUID();const storagePath=workspace.id+"/"+id+".pdf";
   const {error:uploadError}=await admin.storage.from("billora-documents").upload(storagePath,buffer,{contentType:"application/pdf",upsert:false});if(uploadError)throw uploadError;
-  const {data:document,error:documentError}=await admin.from("documents").insert({workspace_id:workspace.id,uploaded_by:user.id,kind:"other",original_filename:filename,storage_path:storagePath,mime_type:"application/pdf",size_bytes:buffer.length,sha256,document_date:start,vendor_name:"Billora",review_status:"verified",source_type:"import",source_reference:"monthly-report:"+start+":"+end+":"+version,extraction_data:{report_period_start:start,report_period_end:end,report_version:version}}).select("id").single();
+  const {data:document,error:documentError}=await admin.from("documents").insert({workspace_id:workspace.id,uploaded_by:user.id,kind:"other",original_filename:filename,storage_path:storagePath,mime_type:"application/pdf",size_bytes:buffer.length,sha256,document_date:start,vendor_name:"Billora",review_status:"verified",source_type:"import",source_reference:"financial-report:"+start+":"+end+":"+version,extraction_data:{report_period_start:start,report_period_end:end,report_version:version}}).select("id").single();
   if(documentError){await admin.storage.from("billora-documents").remove([storagePath]);throw documentError;}
   const {error:reportError}=await admin.from("monthly_reports").insert({workspace_id:workspace.id,created_by:user.id,period_start:start,period_end:end,currency:workspace.base_currency,report_version:version,pdf_document_id:document.id,methodology:{verified_only:true,excluded_internal_transfers:true,no_fx_conversion:true},totals:{income:decimal(totals.income),expenses:decimal(totals.expenses),net_cash_flow:decimal(totals.income-totals.expenses)},report_data:{transaction_ids:scoped.map(r=>r.id),pending_transaction_ids:pending.map(r=>r.id),rejected_transaction_ids:rejected.map(r=>r.id),currency_breakdown:[...new Set(verified.map(r=>r.currency))],category_totals:Object.fromEntries([...categories].map(([k,v])=>[k,decimal(v)]))}});
   if(reportError){await admin.from("documents").delete().eq("id",document.id);await admin.storage.from("billora-documents").remove([storagePath]);throw reportError;}
