@@ -6,6 +6,7 @@ import { decryptToken } from "@/lib/gmail/crypto";
 import { getCurrentWorkspace } from "@/lib/workspaces/current";
 
 export const runtime="nodejs";
+export const maxDuration=60;
 const allowed=new Set(["application/pdf","image/jpeg","image/png","image/webp","text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-excel"]);
 type Part={partId?:string;filename?:string;mimeType?:string;body?:{attachmentId?:string;size?:number;data?:string};parts?:Part[]};
 function decodeBody(value:string){return Buffer.from(value.replace(/-/g,"+").replace(/_/g,"/"),"base64").toString("utf8");}
@@ -26,12 +27,12 @@ export async function POST() {
   const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.access_token)throw new Error("Gmail authorization expired. Disconnect and reconnect your Google account.");
   const accessToken=tokenData.access_token as string;
   const lastSyncDate=connection.last_sync_at?new Date(new Date(connection.last_sync_at).getTime()-24*60*60*1000).toISOString().slice(0,10).replace(/-/g,"/"):null;
-  const gmailQuery=lastSyncDate?`after:${lastSyncDate} {receipt invoice statement bill "payment received" "order confirmation"}`:'newer_than:18m {receipt invoice statement bill "payment received" "order confirmation"}';
-  const messages:{id:string;threadId:string}[]=[];let pageToken:string|undefined;
-  for(let page=0;page<3;page++){
-   const url=new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");url.searchParams.set("maxResults","100");url.searchParams.set("q",gmailQuery);if(pageToken)url.searchParams.set("pageToken",pageToken);
-   const list=await googleJson(url.toString(),accessToken);messages.push(...(list.messages??[]));pageToken=list.nextPageToken;if(!pageToken)break;
-  }
+  const gmailQuery=connection.sync_query||(lastSyncDate?`after:${lastSyncDate} {receipt invoice statement bill "payment received" "order confirmation"}`:'newer_than:18m {receipt invoice statement bill "payment received" "order confirmation"}');
+  const url=new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");url.searchParams.set("maxResults","25");url.searchParams.set("q",gmailQuery);if(connection.sync_page_token)url.searchParams.set("pageToken",connection.sync_page_token);
+  const list=await googleJson(url.toString(),accessToken);
+  const messages=(list.messages??[]) as {id:string;threadId:string}[];
+  const nextPageToken=(list.nextPageToken??null) as string|null;
+  const hasMore=Boolean(nextPageToken);
   let imported=0,attachmentsSaved=0,duplicates=0,unsupported=0,tooLarge=0;
   for(const item of messages) {
    const msg=await googleJson("https://gmail.googleapis.com/gmail/v1/users/me/messages/"+encodeURIComponent(item.id)+"?format=full",accessToken);
@@ -78,8 +79,8 @@ export async function POST() {
     attachmentsSaved++;
    }
   }
-  await admin.from("gmail_connections").update({last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("id",connection.id);
-  return NextResponse.json({ok:true,emailsImported:imported,attachmentsSaved,duplicates,unsupported,tooLarge});
+  await admin.from("gmail_connections").update({sync_page_token:nextPageToken,sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("id",connection.id);
+  return NextResponse.json({ok:true,emailsImported:imported,attachmentsSaved,duplicates,unsupported,tooLarge,hasMore});
  } catch(error) {
   const message=error instanceof Error?error.message:"Gmail sync failed.";
   await admin.from("gmail_connections").update({last_error:message.slice(0,300),status:message.toLowerCase().includes("authorization")?"needs_reauth":"error"}).eq("id",connection.id);
