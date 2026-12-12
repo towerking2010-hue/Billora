@@ -18,4 +18,5 @@ jobs:
       - name: Dependency audit report
         run: npm audit --json || true
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run build
