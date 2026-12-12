@@ -28,7 +28,7 @@ export async function POST() {
   const tokenData=await tokenResponse.json();if(!tokenResponse.ok||!tokenData.access_token)throw new Error("Gmail authorization expired. Disconnect and reconnect your Google account.");
   const accessToken=tokenData.access_token as string;
   const lastSyncDate=connection.last_sync_at?new Date(new Date(connection.last_sync_at).getTime()-24*60*60*1000).toISOString().slice(0,10).replace(/-/g,"/"):null;
-  const gmailQuery=connection.sync_query||(lastSyncDate?`after:${lastSyncDate} {receipt invoice statement bill "payment received" "order confirmation"}`:'newer_than:18m {receipt invoice statement bill "payment received" "order confirmation"}');
+  const gmailQuery=connection.sync_query||(lastSyncDate?`after:${lastSyncDate} {receipt invoice statement bill "payment received" "order confirmation" "payment confirmation" "transaction alert" salary deposit withdrawal "credit card" "tax invoice" purchase paid}`:'newer_than:18m {receipt invoice statement bill "payment received" "order confirmation"}');
   const url=new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");url.searchParams.set("maxResults","25");url.searchParams.set("q",gmailQuery);if(connection.sync_page_token)url.searchParams.set("pageToken",connection.sync_page_token);
   const list=await googleJson(url.toString(),accessToken);
   const messages=(list.messages??[]) as {id:string;threadId:string}[];
