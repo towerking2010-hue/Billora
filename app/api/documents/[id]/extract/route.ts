@@ -49,7 +49,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   if(mime==="text/csv"||mime==="text/plain")parts.push({text:bytes.toString("utf8").slice(0,120000)});
   else parts.push({inlineData:{mimeType:mime,data:bytes.toString("base64")}});
   const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
-  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",responseSchema:schema,temperature:0}})});
+  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",responseSchema:schema,temperature:0}})});
   const body=await response.json();if(!response.ok)throw new Error(body.error?.message??"AI provider request failed.");
   const raw=body.candidates?.[0]?.content?.parts?.map((p:{text?:string})=>p.text??"").join("");if(!raw)throw new Error("AI provider returned no extraction result.");
   const parsed=JSON.parse(raw);
