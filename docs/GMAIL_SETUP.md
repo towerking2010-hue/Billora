@@ -33,3 +33,7 @@ Generate a 32-byte encryption key and base64-encode it, for example with `openss
 - Disconnecting removes the encrypted connection record; documents already imported remain in the Billora vault.
 - Users can also revoke Billora's access in their Google Account.
 - Do not connect production financial mailboxes until the Supabase migration, environment, storage policies, privacy policy and production deployment have been verified.
+
+
+## AI extraction
+Set GEMINI_API_KEY and optionally GEMINI_MODEL (default: gemini-3.8-flash) in the server environment. Extraction currently accepts PDF, JPG, PNG, WebP and CSV up to 12 MiB. It returns proposed values, confidence, warnings and evidence quotes. It does not create a verified ledger entry. Excel documents remain stored and downloadable but are not yet parsed by the extraction endpoint.
