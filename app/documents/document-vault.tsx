@@ -40,7 +40,8 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | VaultDocument["kind"]>("all");
   const [monthFilter, setMonthFilter] = useState("");
-  const [kind, setKind] = useState<VaultDocument["kind"]>("other");\n  const [projectId,setProjectId]=useState("");
+  const [kind, setKind] = useState<VaultDocument["kind"]>("other");
+  const [projectId,setProjectId]=useState("");
   const [busy, setBusy] = useState(false);
   const [extracting, setExtracting] = useState<string | null>(null);
   const [linked, setLinked] = useState(new Set(linkedDocumentIds));
@@ -59,7 +60,8 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     try {
       const form = new FormData();
       form.append("file", file);
-      form.append("kind", kind);\n      if(projectId)form.append("project_id",projectId);
+      form.append("kind", kind);
+      if(projectId)form.append("project_id",projectId);
       const response = await fetch("/api/documents/upload", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Upload failed.");
@@ -103,6 +105,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           workspace_id: workspaceId,
           created_by: userId,
           document_id: doc.id,
+          project_id: doc.project_id??null,
           kind: row.kind,
           transaction_date: row.transaction_date,
           description: String(row.description).slice(0,180),
