@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, CircleHelp, FileText,
   FolderKanban, LayoutDashboard, Mail, Plus, Search, Settings2, ShieldCheck,
-  Sparkles, Wallet, ArrowUpRight as External, MoreHorizontal, Clock3,
-  ReceiptText, TrendingUp, UploadCloud, Menu, X
+  Sparkles, Wallet, ArrowUpRight as External, MoreHorizontal, TrendingUp, Menu, X
 } from "lucide-react";
 
 const transactions = [
@@ -24,7 +23,7 @@ const nav = [
 
 export default function Home() {
   const router = useRouter();
-  const [active, setActive] = useState("Overview");
+  const active = "Overview";
   const [mobileNav, setMobileNav] = useState(false);
   const [query, setQuery] = useState("");
   const [period, setPeriod] = useState("This month");
