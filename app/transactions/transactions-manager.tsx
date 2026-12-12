@@ -48,7 +48,7 @@ export function TransactionsManager({workspaceId,initialTransactions,projects,do
         if(error)throw error;
         setRows(old=>old.map(r=>r.id===editing?data as TransactionRow:r));
       } else {
-        const {data,error}=await supabase.from("financial_transactions").insert({...payload,created_by:userId}).select("id,kind,transaction_date,description,counterparty,amount,currency,category,project_id,review_status,document_id").single();
+        const {data,error}=await supabase.from("financial_transactions").insert({...payload,created_by:userId}).select("id,kind,transaction_date,description,counterparty,amount,currency,category,project_id,review_status,document_id,source_data").single();
         if(error)throw error;
         setRows(old=>[data as TransactionRow,...old]);
       }
