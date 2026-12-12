@@ -32,7 +32,8 @@
 - [x] SHA-256 checksums and exact duplicate rejection
 - [ ] Document versioning and near-duplicate suggestions
 - [x] Review status foundation and extraction metadata
-- [ ] Document-level audit history and review UI
+- [x] Visible extraction review panel with confidence, warnings and source evidence
+- [ ] Document-level audit history and review queue
 
 ## Phase 3 — Financial extraction
 - [x] Gemini PDF/image/CSV document extraction endpoint
@@ -42,7 +43,8 @@
 - [x] Draft extraction and add-to-ledger review workflow
 - [x] Visible extraction review with confidence, warnings and source evidence
 - [ ] Field-by-field correction before creating draft ledger records
-- [ ] Currency/date validation and duplicate candidates
+- [x] Exact duplicate-candidate flags for matching date, amount, currency and description before verification
+- [ ] Broader fuzzy duplicate matching and correction workflow
 
 ## Phase 4 — Gmail
 - [x] Google Cloud OAuth setup guide
