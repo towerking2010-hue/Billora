@@ -33,6 +33,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);
  if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
+ if(workspace.role==="viewer")return NextResponse.json({error:"Your workspace role is read-only. Ask an owner or admin to run extraction."},{status:403});
  const {data:doc,error:docError}=await supabase.from("documents").select("id,workspace_id,storage_path,mime_type,original_filename").eq("id",id).eq("workspace_id",workspace.id).single();
  if(docError||!doc)return NextResponse.json({error:"Document not found or access denied."},{status:404});
  const apiKey=process.env.GEMINI_API_KEY;if(!apiKey)return NextResponse.json({error:"AI extraction is not configured yet. Add GEMINI_API_KEY to the server environment."},{status:503});
