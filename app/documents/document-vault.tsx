@@ -81,13 +81,36 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   async function addToLedger(doc: VaultDocument) {
     const extraction = doc.extraction_data as Record<string, unknown> | null;
     if (!extraction) { setMessage("Run extraction first, or enter this transaction manually."); return; }
+    const supabase = createClient();
+    const statementRows = Array.isArray(extraction.transactions) ? extraction.transactions as Record<string, unknown>[] : [];
+    if (statementRows.length) {
+      const entries = statementRows.map(row => ({
+        workspace_id: workspaceId,
+        created_by: userId,
+        document_id: doc.id,
+        kind: row.kind,
+        transaction_date: row.transaction_date,
+        description: String(row.description).slice(0,180),
+        amount: row.amount,
+        currency: row.currency,
+        category: typeof row.category === "string" ? row.category : null,
+        account_label: null,
+        is_internal_transfer: row.kind === "transfer",
+        review_status: "needs_review",
+        source_data: { statement_reference: row.reference ?? null, extraction_confidence: extraction.confidence },
+      }));
+      const { error } = await supabase.from("financial_transactions").insert(entries);
+      if (error) { setMessage(error.message); return; }
+      setLinked(old => new Set([...old, doc.id]));
+      setMessage(statementRows.length + " draft transactions added from the statement. Review each entry before including it in reports.");
+      return;
+    }
     const amount = extraction.total_amount;
     const date = extraction.document_date;
     const transactionKind = extraction.transaction_type;
     if (typeof amount !== "string" || !/^\\d+(\\.\\d{1,4})?$/.test(amount) || typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["income","expense","refund","fee","transfer","adjustment"].includes(String(transactionKind)) || typeof doc.currency !== "string") {
       setMessage("The extraction does not contain a clear amount, date, currency and transaction type. Enter it manually in the ledger."); return;
     }
-    const supabase = createClient();
     const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, kind: transactionKind, transaction_date: date, description: String(extraction.description || doc.vendor_name || doc.original_filename).slice(0,180), counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review" });
     if (error) { setMessage(error.message); return; }
     setLinked(old => new Set([...old, doc.id])); setMessage("Draft transaction added to the ledger. It remains unverified until you review it.");
