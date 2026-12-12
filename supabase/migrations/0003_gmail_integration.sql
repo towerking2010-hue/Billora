@@ -12,7 +12,7 @@ create table public.gmail_connections (
  connected_at timestamptz not null default now(),
  last_sync_at timestamptz,
  last_error text,
- unique(workspace_id,email_address)
+ unique(workspace_id)
 );
 create index gmail_connections_workspace_idx on public.gmail_connections(workspace_id);
 alter table public.gmail_connections enable row level security;
