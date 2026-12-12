@@ -15,6 +15,7 @@ Run the Supabase CLI from the repository root:
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
+# Apply all migrations 0001–0007
 ```
 
 Alternatively, paste `supabase/migrations/0001_initial_schema.sql` into the Supabase SQL Editor and run it once.
@@ -40,3 +41,13 @@ Open `/signup` to create an account or `/login` to sign in. The database trigger
 - The SQL policies enforce workspace membership and role-based writes. Review them with security tests before production.
 - The initial migration intentionally does not configure Gmail, bank connections, AI providers, or a service-role backend.
 - Do not upload real financial documents until the project has been configured, policies reviewed and tested, and backups/retention configured.
+
+
+## Additional server secrets
+For Gmail and AI features, add the server-only values from .env.example to your deployment environment:
+- SUPABASE_SERVICE_ROLE_KEY (never expose this in browser code)
+- GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI
+- GMAIL_TOKEN_ENCRYPTION_KEY (32 random bytes, base64 encoded)
+- GEMINI_API_KEY (optional; needed for document extraction)
+
+See docs/GMAIL_SETUP.md for the Google Cloud configuration. The browser only receives the Supabase publishable/anon key.
