@@ -2,7 +2,7 @@
 
 **Every transaction. Every document. One place.**
 
-Billora is a multi-user financial workspace for individuals and businesses. It brings together uploaded evidence, read-only Gmail imports, a reviewable transaction ledger, project budgets and traceable monthly reports.
+Billora is a multi-user financial workspace for individuals and businesses. It brings together uploaded evidence, read-only Gmail imports including searchable email-body evidence, a reviewable transaction ledger, project budgets and traceable monthly reports.
 
 ## Implemented application features
 - Email/password sign-up, sign-in, email confirmation callback and password reset.
