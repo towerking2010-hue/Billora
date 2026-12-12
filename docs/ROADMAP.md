@@ -6,7 +6,7 @@
 - [x] Establish visual design tokens
 - [x] Document product scope and architecture
 - [x] Add CI build/typecheck workflow
-- [ ] Run a clean install and production build
+- [x] Run GitHub Actions clean install, typecheck and production build (latest verified run)
 
 ## Phase 1 — Real application foundation
 - [x] Add Supabase client/session foundation and environment template
@@ -16,48 +16,59 @@
 - [ ] Verify email confirmation and full auth flow against a configured Supabase project
 - [ ] Business workspace creation and invitation flow
 - [x] Add initial PostgreSQL schema and workspace-scoped RLS policies
-- [ ] Run migration and test tenant isolation against a live Supabase project
+- [ ] Run migrations 0001–0007 and test tenant isolation against a live Supabase project
 - [x] Add secure SSR session refresh and profile foundation
 - [ ] Profile editing, settings and production session review
 - [ ] Error handling, empty states and accessibility
 
 ## Phase 2 — Document vault
 - [ ] Private object storage and upload policies
-- [ ] Desktop drag/drop and mobile camera/file upload
-- [ ] Document metadata, tags and search
-- [ ] Secure preview and authorized downloads
-- [ ] Versioning, checksums, duplicate suggestions
-- [ ] Document review and audit history
+- [x] Responsive desktop/mobile file picker upload (camera capture-specific flow remains open)
+- [x] Document metadata and filename/vendor search
+- [ ] Tags and advanced filters
+- [x] Private signed file access and browser open/download
+- [x] SHA-256 checksums and exact duplicate rejection
+- [ ] Document versioning and near-duplicate suggestions
+- [x] Review status foundation and extraction metadata
+- [ ] Document-level audit history and review UI
 
 ## Phase 3 — Financial extraction
-- [ ] OCR/PDF parsing pipeline
-- [ ] Structured extraction schemas
-- [ ] Confidence and source evidence
-- [ ] Review queue and correction workflow
+- [x] Gemini PDF/image/CSV document extraction endpoint
+- [ ] OCR fallback and spreadsheet parsing
+- [x] Structured financial extraction schema
+- [x] Confidence, warnings and evidence quote fields
+- [x] Draft extraction and add-to-ledger review workflow
+- [ ] Full field-by-field correction/review queue
 - [ ] Currency/date validation and duplicate candidates
 
 ## Phase 4 — Gmail
-- [ ] Google Cloud OAuth setup guide
-- [ ] OAuth callback, state validation and encrypted token storage
-- [ ] Gmail connection management and disconnect
-- [ ] Message search/import with minimum scopes
-- [ ] Attachment retrieval and incremental sync
-- [ ] Retry, quotas, sync logs and user controls
+- [x] Google Cloud OAuth setup guide
+- [x] OAuth callback, state cookie validation and AES-256-GCM refresh-token encryption
+- [x] Gmail connection status and disconnect
+- [x] Gmail read-only search and message metadata import
+- [x] Attachment retrieval, checksum dedupe and manual sync
+- [ ] Incremental cursor-based sync and retry queue
+- [x] Basic last-sync/error status and user controls
+- [ ] Durable retry queue, quota backoff and detailed sync logs
 - [ ] Google OAuth verification requirements completed before public Gmail launch
 
 ## Phase 5 — Finance and projects
-- [ ] Transaction ledger and categories
+- [x] Transaction ledger CRUD, categories, review status and evidence linking
 - [ ] Account and bank statement imports
 - [ ] Reconciliation and transfer handling
 - [ ] Budgets, recurring transactions and multi-currency
-- [ ] Projects, budgets, collaborators and allocations
+- [x] Projects, budgets, dates, status and transaction allocations
+- [ ] Collaborators/invitations and project permissions
 - [ ] Receivables/payables and project profitability
 
 ## Phase 6 — Reports and assistant
-- [ ] Monthly and annual close workflow
+- [x] Monthly verified-record reporting and saved report snapshots
+- [ ] Annual close workflow
 - [ ] Project close reports
-- [ ] Drill-down from report line to transaction and document
-- [ ] PDF, XLSX and CSV exports
+- [x] Report transaction detail and evidence-link indicators
+- [ ] Direct drill-down navigation from archived PDF
+- [x] Archived PDF and CSV export
+- [ ] XLSX export
 - [ ] AI assistant grounded in authorized, verified records
 - [ ] Scheduled reports and exception notifications
 
