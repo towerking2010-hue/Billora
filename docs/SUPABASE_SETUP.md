@@ -39,7 +39,7 @@ Open `/signup` to create an account or `/login` to sign in. The database trigger
 - Upload object paths must begin with the workspace UUID, followed by a generated opaque filename, for example `WORKSPACE_UUID/random-uuid.pdf`.
 - Document uploads are validated and written through authenticated server routes. Browser users receive only short-lived signed access URLs; do not make this bucket public or expose permanent public URLs.
 - The SQL policies enforce workspace membership and role-based writes. Review them with security tests before production.
-- The initial migration intentionally does not configure Gmail, bank connections, AI providers, or a service-role backend.
+- The migrations create the integration metadata and policies, but they do not configure Google OAuth, Gmail API access, Gemini API access, SMTP delivery, bank connections, or hosting environment secrets. Those must be configured separately.
 - Do not upload real financial documents until the project has been configured, policies reviewed and tested, and backups/retention configured.
 
 
