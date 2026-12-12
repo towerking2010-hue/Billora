@@ -20,6 +20,7 @@ function kind(name:string):"receipt"|"invoice"|"bank_statement"|"bill"|"contract
 export async function POST(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
+ if(workspace.role==="viewer")return NextResponse.json({error:"Your workspace role is read-only. Ask an owner or admin to upload documents."},{status:403});
  const form=await request.formData();const file=form.get("file");const requestedKind=form.get("kind");
  if(!(file instanceof File))return NextResponse.json({error:"Choose a file to upload."},{status:400});
  if(file.size<=0||file.size>25*1024*1024)return NextResponse.json({error:"Files must be between 1 byte and 25 MB."},{status:413});
