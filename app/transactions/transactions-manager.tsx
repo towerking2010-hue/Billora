@@ -69,7 +69,7 @@ export function TransactionsManager({workspaceId,initialTransactions,projects,do
   }
 
   return <main className="min-h-screen bg-[#f6f8f5]">
-    <header className="flex items-center justify-between border-b border-[#e8ede8] bg-white px-5 py-4 md:px-9"><Link href="/" className="flex items-center gap-3 text-lg font-semibold text-[#183b2c]"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#e6f1e9] text-[#2f765b]">B</span>billora</Link><Link href="/" className="text-xs font-semibold text-[#47775a]">← Overview</Link></header>
+    <header className="flex items-center justify-between border-b border-[#e8ede8] bg-white px-5 py-4 md:px-9"><Link href="/dashboard" className="flex items-center gap-3 text-lg font-semibold text-[#183b2c]"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#e6f1e9] text-[#2f765b]">B</span>billora</Link><Link href="/" className="text-xs font-semibold text-[#47775a]">← Overview</Link></header>
     <div className="mx-auto max-w-6xl px-5 py-9 md:px-9">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-[11px] font-bold uppercase tracking-[.18em] text-[#6c8b75]">FINANCIAL LEDGER</p><h1 className="text-3xl font-semibold tracking-tight text-[#1c2b23]">Transactions</h1><p className="mt-2 text-sm text-[#7d8981]">Record income, expenses, refunds and transfers with a clear review trail.</p></div><div className="rounded-xl border border-[#dfe9df] bg-white px-4 py-3 text-xs text-[#617368]"><Wallet size={15} className="mr-2 inline"/> {rows.length} records</div></div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_350px]">
