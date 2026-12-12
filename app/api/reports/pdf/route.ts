@@ -13,6 +13,7 @@ function dateRange(month:string){const start=month+"-01";const end=new Date(Date
 export async function POST(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
+ if(workspace.role==="viewer")return NextResponse.json({error:"Your workspace role is read-only. Ask an owner or admin to create reports."},{status:403});
  const body=await request.json().catch(()=>null);const month=body?.month;
  if(typeof month!=="string"||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return NextResponse.json({error:"Choose a valid report month."},{status:400});
  const {start,end}=dateRange(month);
