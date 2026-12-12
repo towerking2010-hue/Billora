@@ -201,7 +201,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
             </div>;
           })}</div> : <div className="flex flex-col items-center px-6 py-14 text-center"><FolderOpen size={27} className="mb-3 text-[#9aaca0]"/><p className="text-sm font-semibold text-[#53645a]">{query ? "No matching documents" : "Your vault is ready"}</p><p className="mt-1 text-xs text-[#98a39b]">{query ? "Try another filename or search term." : "Upload your first receipt, invoice or statement to get started."}</p></div>}
         </section>
-        <p className="mt-5 text-center text-[10px] leading-5 text-[#98a39b]">Original files are stored separately from your email or device. Extracted financial details still require review before they are used in reports.</p>
+        <p className="mt-5 text-center text-[10px] leading-5 text-[#98a39b]">Original files are stored separately from your email or device. Clicking Extract sends that selected file to your configured Gemini provider for processing. Extracted financial details still require review before they are used in reports.</p>
       </div>
     </main>
   );
