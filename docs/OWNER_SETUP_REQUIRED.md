@@ -9,7 +9,7 @@ The codebase is ready for external service configuration, but the live product c
 3. Open **Project Settings → API**.
 4. Copy the Project URL and publishable/anon key into your private environment configuration.
 5. Copy the service-role key into the server-only environment variable SUPABASE_SERVICE_ROLE_KEY. Never prefix it with NEXT_PUBLIC_.
-6. The initial 0001 schema is already present in the configured project. Migrations 0002–0021 have been applied through the Supabase integration and verified. Migration 0021 removes all anonymous-role grants on public tables, sequences and functions; authenticated workspace access remains governed by RLS. Do not rerun 0001 against this database. Future schema changes should use the repository migration workflow.
+6. The initial 0001 schema is already present in the configured project. Migrations 0002–0022 have been applied through the Supabase integration and verified. Migration 0021 removes anonymous-role grants on public tables, sequences and functions. Migration 0022 removes TRUNCATE, TRIGGER and REFERENCES grants from authenticated browser users while preserving the application's SELECT/INSERT/UPDATE/DELETE grants and RLS policies. Do not rerun 0001 against this database. Future schema changes should use the repository migration workflow.
 
 7. In **Authentication → URL Configuration**, set the Site URL and add /auth/callback to the allowed redirect URLs for local development and the final production host.
 8. Configure a real SMTP sender before relying on confirmation, password-reset or invitation emails.
