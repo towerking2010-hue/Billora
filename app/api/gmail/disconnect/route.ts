@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentWorkspace } from "@/lib/workspaces/current";
 
 export const runtime="nodejs";
-export async function POST(request:Request) {
+export async function POST() {
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
  const {data:connection}=await supabase.from("gmail_connections").select("id,email_address").eq("workspace_id",workspace.id).maybeSingle();if(!connection)return NextResponse.json({ok:true});
