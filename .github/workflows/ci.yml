@@ -15,5 +15,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Dependency audit report
+        run: npm audit --json || true
       - run: npm run typecheck
       - run: npm run build
