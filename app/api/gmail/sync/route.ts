@@ -19,6 +19,7 @@ async function googleJson(url:string,token:string){const r=await fetch(url,{head
 export async function POST() {
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
+ if(workspace.role==="viewer")return NextResponse.json({error:"Your workspace role is read-only. Ask an owner or admin to sync Gmail."},{status:403});
  const admin=createAdminClient();const {data:connection,error:connectionError}=await admin.from("gmail_connections").select("*").eq("workspace_id",workspace.id).maybeSingle();
  if(connectionError||!connection)return NextResponse.json({error:"Connect a Gmail account before syncing."},{status:400});
  try {
