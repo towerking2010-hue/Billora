@@ -88,25 +88,34 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     const supabase = createClient();
     const statementRows = Array.isArray(extraction.transactions) ? extraction.transactions as Record<string, unknown>[] : [];
     if (statementRows.length) {
-      const entries = statementRows.map(row => ({
-        workspace_id: workspaceId,
-        created_by: userId,
-        document_id: doc.id,
-        kind: row.kind,
-        transaction_date: row.transaction_date,
-        description: String(row.description).slice(0,180),
-        amount: row.amount,
-        currency: row.currency,
-        category: typeof row.category === "string" ? row.category : null,
-        account_label: null,
-        is_internal_transfer: row.kind === "transfer",
-        review_status: "needs_review",
-        source_data: { statement_reference: row.reference ?? null, extraction_confidence: extraction.confidence },
-      }));
+      const dates=statementRows.map(row=>String(row.transaction_date)).sort();
+      const currencies=[...new Set(statementRows.map(row=>String(row.currency)))];
+      const {data:existing,error:existingError}=await supabase.from("financial_transactions").select("id,transaction_date,description,amount,currency").eq("workspace_id",workspaceId).gte("transaction_date",dates[0]).lte("transaction_date",dates[dates.length-1]).in("currency",currencies).limit(3000);
+      if(existingError){setMessage("Could not check for matching ledger entries. Please try again.");return;}
+      const normalize=(value:unknown)=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const entries = statementRows.map(row => {
+        const match=(existing??[]).find(t=>t.transaction_date===row.transaction_date&&t.currency===row.currency&&toMoneyUnits(t.amount)===toMoneyUnits(String(row.amount))&&normalize(t.description)===normalize(row.description));
+        return {
+          workspace_id: workspaceId,
+          created_by: userId,
+          document_id: doc.id,
+          kind: row.kind,
+          transaction_date: row.transaction_date,
+          description: String(row.description).slice(0,180),
+          amount: row.amount,
+          currency: row.currency,
+          category: typeof row.category === "string" ? row.category : null,
+          account_label: null,
+          is_internal_transfer: row.kind === "transfer",
+          review_status: "needs_review",
+          source_data: { statement_reference: row.reference ?? null, extraction_confidence: extraction.confidence, possible_duplicate_of: match?.id ?? null },
+        };
+      });
       const { error } = await supabase.from("financial_transactions").insert(entries);
       if (error) { setMessage(error.message); return; }
+      const duplicateCount=entries.filter(entry=>typeof entry.source_data.possible_duplicate_of==="string").length;
       setLinked(old => new Set([...old, doc.id]));
-      setMessage(statementRows.length + " draft transactions added from the statement. Review each entry before including it in reports.");
+      setMessage(statementRows.length + " draft transactions added from the statement. " + duplicateCount + " possible duplicate(s) were flagged for review. Check each entry before verifying it.");
       return;
     }
     const amount = extraction.total_amount;
@@ -115,9 +124,14 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     if (typeof amount !== "string" || !/^\d+(\.\d{1,4})?$/.test(amount) || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !["income","expense","refund","fee","transfer","adjustment"].includes(String(transactionKind)) || typeof doc.currency !== "string") {
       setMessage("The extraction does not contain a clear amount, date, currency and transaction type. Enter it manually in the ledger."); return;
     }
-    const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, kind: transactionKind, transaction_date: date, description: String(extraction.description || doc.vendor_name || doc.original_filename).slice(0,180), counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review" });
+    const description=String(extraction.description || doc.vendor_name || doc.original_filename).slice(0,180);
+    const {data:possibleMatches,error:matchError}=await supabase.from("financial_transactions").select("id,description").eq("workspace_id",workspaceId).eq("transaction_date",date).eq("amount",amount).eq("currency",doc.currency).limit(100);
+    if(matchError){setMessage("Could not check for matching ledger entries. Please try again.");return;}
+    const normalize=(value:unknown)=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    const duplicate=(possibleMatches??[]).find(row=>normalize(row.description)===normalize(description));
+    const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, kind: transactionKind, transaction_date: date, description, counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review", source_data:{extraction_confidence:extraction.confidence,possible_duplicate_of:duplicate?.id??null} });
     if (error) { setMessage(error.message); return; }
-    setLinked(old => new Set([...old, doc.id])); setMessage("Draft transaction added to the ledger. It remains unverified until you review it.");
+    setLinked(old => new Set([...old, doc.id])); setMessage(duplicate?"Draft transaction added and flagged as a possible duplicate. Compare the source records before verifying it.":"Draft transaction added to the ledger. It remains unverified until you review it.");
   }
 
   async function markReviewed(doc: VaultDocument) {
