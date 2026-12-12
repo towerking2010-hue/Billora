@@ -18,5 +18,6 @@ export async function GET(request:Request) {
  authUrl.searchParams.set("access_type","offline");authUrl.searchParams.set("prompt","consent");authUrl.searchParams.set("include_granted_scopes","true");authUrl.searchParams.set("state",state);
  const response=NextResponse.redirect(authUrl);
  response.cookies.set("billora_gmail_oauth_state",state,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:600});
+ response.cookies.set("billora_gmail_workspace_id",workspace.id,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:600});
  return response;
 }
