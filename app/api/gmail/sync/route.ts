@@ -32,7 +32,7 @@ export async function POST() {
    const messageDate=Number.isNaN(Date.parse(dateText))?null:new Date(dateText).toISOString();
    const parts=flatten((msg.payload?.parts??[]) as Part[]);
    const files=parts.filter(p=>p.filename&&p.body?.attachmentId);
-   const {error:emailError}=await admin.from("email_imports").upsert({workspace_id:member.workspace_id,connection_id:connection.id,gmail_message_id:item.id,email_subject:subject,sender,snippet:String(msg.snippet??"").slice(0,500),message_date:messageDate,attachment_count:files.length,import_status:"needs_review"},{onConflict:"workspace_id,gmail_message_id"});
+   const {error:emailError}=await admin.from("email_imports").upsert({workspace_id:workspace.id,connection_id:connection.id,gmail_message_id:item.id,email_subject:subject,sender,snippet:String(msg.snippet??"").slice(0,500),message_date:messageDate,attachment_count:files.length,import_status:"needs_review"},{onConflict:"workspace_id,gmail_message_id"});
    if(emailError)throw emailError;
    imported++;
    for(const part of files) {
@@ -42,16 +42,16 @@ export async function POST() {
     const raw=String(attachment.data??"");const buffer=Buffer.from(raw.replace(/-/g,"+").replace(/_/g,"/"),"base64");
     if(buffer.length===0||buffer.length>25*1024*1024){tooLarge++;continue;}
     const sha256=createHash("sha256").update(buffer).digest("hex");
-    const {data:existing}=await admin.from("documents").select("id").eq("workspace_id",member.workspace_id).eq("sha256",sha256).maybeSingle();
+    const {data:existing}=await admin.from("documents").select("id").eq("workspace_id",workspace.id).eq("sha256",sha256).maybeSingle();
     if(existing){duplicates++;continue;}
     const sourceReference=item.id+":"+(part.body?.attachmentId??part.partId??part.filename);
-    const {data:existingSource}=await admin.from("documents").select("id").eq("workspace_id",member.workspace_id).eq("source_reference",sourceReference).maybeSingle();
+    const {data:existingSource}=await admin.from("documents").select("id").eq("workspace_id",workspace.id).eq("source_reference",sourceReference).maybeSingle();
     if(existingSource){duplicates++;continue;}
     const ext=(part.filename??"file").split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"file";
-    const path=member.workspace_id+"/"+crypto.randomUUID()+"."+ext;
+    const path=workspace.id+"/"+crypto.randomUUID()+"."+ext;
     const {error:storageError}=await admin.storage.from("billora-documents").upload(path,buffer,{contentType:mime,upsert:false});
     if(storageError)throw storageError;
-    const {error:docError}=await admin.from("documents").insert({workspace_id:member.workspace_id,uploaded_by:user.id,kind:docKind(part.filename??""),original_filename:part.filename??"email-attachment",storage_path:path,mime_type:mime,size_bytes:buffer.length,sha256,document_date:messageDate?.slice(0,10)??null,vendor_name:sender.slice(0,180)||null,review_status:"needs_review",source_type:"gmail",source_reference:sourceReference,extraction_data:{gmail_message_id:item.id,email_subject:subject}});
+    const {error:docError}=await admin.from("documents").insert({workspace_id:workspace.id,uploaded_by:user.id,kind:docKind(part.filename??""),original_filename:part.filename??"email-attachment",storage_path:path,mime_type:mime,size_bytes:buffer.length,sha256,document_date:messageDate?.slice(0,10)??null,vendor_name:sender.slice(0,180)||null,review_status:"needs_review",source_type:"gmail",source_reference:sourceReference,extraction_data:{gmail_message_id:item.id,email_subject:subject}});
     if(docError){await admin.storage.from("billora-documents").remove([path]);if(docError.code==="23505"){duplicates++;continue;}throw docError;}
     attachmentsSaved++;
    }
