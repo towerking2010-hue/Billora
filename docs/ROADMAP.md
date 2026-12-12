@@ -53,6 +53,8 @@
 - [x] Gmail read-only search and message metadata import
 - [x] Attachment retrieval, checksum dedupe and manual sync
 - [x] Incremental cursor-based sync with persisted pagination cursor
+- [x] Separate resumable historical Gmail search with optional date range and no default age cutoff
+- [x] Import email body evidence and supported attachments into private storage with exact duplicate checks
 - [x] Basic last-sync/error status and user controls
 - [ ] Durable retry queue, quota backoff and detailed sync logs
 - [ ] Google OAuth verification requirements completed before public Gmail launch
