@@ -8,6 +8,7 @@ import { formatMoneyUnits, toMoneyUnits } from "@/lib/finance/money";
 
 export type VaultDocument = {
   id: string;
+  project_id?: string | null;
   original_filename: string;
   kind: "receipt" | "invoice" | "bank_statement" | "bill" | "contract" | "other";
   mime_type: string;
@@ -39,7 +40,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | VaultDocument["kind"]>("all");
   const [monthFilter, setMonthFilter] = useState("");
-  const [kind, setKind] = useState<VaultDocument["kind"]>("other");
+  const [kind, setKind] = useState<VaultDocument["kind"]>("other");\n  const [projectId,setProjectId]=useState("");
   const [busy, setBusy] = useState(false);
   const [extracting, setExtracting] = useState<string | null>(null);
   const [linked, setLinked] = useState(new Set(linkedDocumentIds));
@@ -58,7 +59,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     try {
       const form = new FormData();
       form.append("file", file);
-      form.append("kind", kind);
+      form.append("kind", kind);\n      if(projectId)form.append("project_id",projectId);
       const response = await fetch("/api/documents/upload", { method: "POST", body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Upload failed.");
@@ -132,7 +133,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     if(matchError){setMessage("Could not check for matching ledger entries. Please try again.");return;}
     const normalize=(value:unknown)=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
     const duplicate=(possibleMatches??[]).find(row=>normalize(row.description)===normalize(description));
-    const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, kind: transactionKind, transaction_date: date, description, counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review", source_data:{extraction_confidence:extraction.confidence,possible_duplicate_of:duplicate?.id??null} });
+    const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, project_id:doc.project_id??null, kind: transactionKind, transaction_date: date, description, counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review", source_data:{extraction_confidence:extraction.confidence,possible_duplicate_of:duplicate?.id??null} });
     if (error) { setMessage(error.message); return; }
     setLinked(old => new Set([...old, doc.id])); setMessage(duplicate?"Draft transaction added and flagged as a possible duplicate. Compare the source records before verifying it.":"Draft transaction added to the ledger. It remains unverified until you review it.");
   }
@@ -173,7 +174,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
             <h2 className="text-base font-semibold text-[#26382d]">Add a document to your vault</h2>
             <p className="mt-1 text-xs leading-5 text-[#87938a]">PDF, JPG, PNG, WebP, CSV or Excel · up to 25 MB per file</p>
             <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-              <select disabled={!canEdit} value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
+              <select disabled={!canEdit} value={projectId} onChange={e=>setProjectId(e.target.value)} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="">Company-wide document</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><select disabled={!canEdit} value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
               <button onClick={() => inputRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose file"}</button>
               <button onClick={() => cameraRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl border border-[#dfe9df] px-4 text-xs font-semibold text-[#45684f] sm:hidden">Take photo</button>
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => upload(e.target.files?.[0])}/>
