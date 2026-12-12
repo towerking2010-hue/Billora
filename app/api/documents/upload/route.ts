@@ -29,7 +29,8 @@ export async function POST(request:Request){
  const sha256=createHash("sha256").update(bytes).digest("hex");const admin=createAdminClient();
  const {data:duplicate}=await admin.from("documents").select("id,original_filename").eq("workspace_id",workspace.id).eq("sha256",sha256).maybeSingle();
  if(duplicate)return NextResponse.json({error:"This exact file is already stored in this workspace.",duplicate:duplicate.original_filename},{status:409});
- let projectId:string|null=null;if(requestedProjectId){const {data:project,error:projectError}=await admin.from("projects").select("id").eq("id",requestedProjectId).eq("workspace_id",workspace.id).maybeSingle();if(projectError||!project)return NextResponse.json({error:"The selected project was not found in this workspace."},{status:400});projectId=project.id;}\n const id=randomUUID();const storagePath=workspace.id+"/"+id+"."+ext;
+ let projectId:string|null=null;if(requestedProjectId){const {data:project,error:projectError}=await admin.from("projects").select("id").eq("id",requestedProjectId).eq("workspace_id",workspace.id).maybeSingle();if(projectError||!project)return NextResponse.json({error:"The selected project was not found in this workspace."},{status:400});projectId=project.id;}
+ const id=randomUUID();const storagePath=workspace.id+"/"+id+"."+ext;
  const {error:storageError}=await admin.storage.from("billora-documents").upload(storagePath,bytes,{contentType:mime,upsert:false});
  if(storageError)return NextResponse.json({error:"Could not store the file securely."},{status:500});
  const kinds=["receipt","invoice","bank_statement","bill","contract","other"];
