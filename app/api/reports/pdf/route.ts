@@ -39,7 +39,7 @@ export async function POST(request:Request){
   add("EXPENSE CATEGORIES",10,true,[47,118,91]);
   if(categories.size===0)add("No verified expenses for this period.",9);else for(const [name,value] of [...categories.entries()].sort((a,b)=>a[1]>b[1]?-1:1))add(name+": "+decimal(value),9);
   y+=4;add("TRANSACTION DETAIL",10,true,[47,118,91]);
-  for(const r of rows){const line=`${r.transaction_date} | ${r.description} | ${r.kind} | ${r.amount} ${r.currency} | ${r.review_status}`;add(line,8,false,[65,80,70]);}
+  for(const r of rows){const line=`${r.transaction_date} | ${r.description} | ${r.kind} | ${r.amount} ${r.currency} | ${r.review_status} | source document: ${r.document_id??"not linked"}`;add(line,8,false,[65,80,70]);}
   add("Evidence linkage: "+scoped.filter(r=>r.document_id).length+" of "+scoped.length+" included records link to a stored source document.",8,false,[105,120,109]);
   const buffer=Buffer.from(pdf.output("arraybuffer"));const sha256=createHash("sha256").update(buffer).digest("hex");const id=crypto.randomUUID();const storagePath=workspace.id+"/"+id+".pdf";
   const {error:uploadError}=await admin.storage.from("billora-documents").upload(storagePath,buffer,{contentType:"application/pdf",upsert:false});if(uploadError)throw uploadError;
