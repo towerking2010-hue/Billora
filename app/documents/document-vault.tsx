@@ -37,6 +37,8 @@ function formatBytes(bytes: number) {
 export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDocumentIds,canEdit }: { workspaceId: string; userId: string; initialDocuments: VaultDocument[]; linkedDocumentIds: string[]; canEdit:boolean }) {
   const [documents, setDocuments] = useState(initialDocuments);
   const [query, setQuery] = useState("");
+  const [kindFilter, setKindFilter] = useState<"all" | VaultDocument["kind"]>("all");
+  const [monthFilter, setMonthFilter] = useState("");
   const [kind, setKind] = useState<VaultDocument["kind"]>("other");
   const [busy, setBusy] = useState(false);
   const [extracting, setExtracting] = useState<string | null>(null);
@@ -45,7 +47,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [reviewing, setReviewing] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
-  const filtered = useMemo(() => documents.filter((doc) => doc.original_filename.toLowerCase().includes(query.toLowerCase()) || (doc.vendor_name ?? "").toLowerCase().includes(query.toLowerCase())), [documents, query]);
+  const filtered = useMemo(() => documents.filter((doc) => {const q=query.trim().toLowerCase();const date=(doc.document_date??doc.created_at.slice(0,10)).slice(0,7);const matchesText=!q||doc.original_filename.toLowerCase().includes(q)||(doc.vendor_name??"").toLowerCase().includes(q)||String(doc.total_amount??"").includes(q)||(doc.currency??"").toLowerCase().includes(q);return matchesText&&(kindFilter==="all"||doc.kind===kindFilter)&&(!monthFilter||date===monthFilter);}), [documents, query, kindFilter, monthFilter]);
 
   async function upload(file?: File) {
     if (!file) return;
@@ -182,8 +184,8 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
         </section>
         <section className="overflow-hidden rounded-2xl border border-[#e8ede8] bg-white">
           <div className="flex flex-col justify-between gap-3 border-b border-[#edf0ec] p-4 sm:flex-row sm:items-center md:px-5">
-            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{documents.length} {documents.length === 1 ? "file" : "files"} in this workspace</p></div>
-            <label className="flex h-9 items-center gap-2 rounded-xl border border-[#e5ebe4] px-3 text-[#8a958d]"><Search size={14}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search documents…" className="w-48 bg-transparent text-xs text-[#34483c] outline-none placeholder:text-[#a3aca6]"/></label>
+            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{filtered.length} of {documents.length} files shown</p></div>
+            <div className="flex flex-wrap items-center gap-2"><label className="flex h-9 items-center gap-2 rounded-xl border border-[#e5ebe4] px-3 text-[#8a958d]"><Search size={14}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, vendor, amount…" className="w-40 bg-transparent text-xs text-[#34483c] outline-none placeholder:text-[#a3aca6] sm:w-48"/></label><select aria-label="Filter document type" value={kindFilter} onChange={e=>setKindFilter(e.target.value as "all"|VaultDocument["kind"])} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"><option value="all">All types</option><option value="receipt">Receipts</option><option value="invoice">Invoices</option><option value="bank_statement">Statements</option><option value="bill">Bills</option><option value="contract">Contracts</option><option value="other">Other</option></select><input aria-label="Filter by month" type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"/></div>
           </div>
           {filtered.length ? <div className="divide-y divide-[#f0f2ef]">{filtered.map((doc) => {
             const extraction = doc.extraction_data ?? {};
@@ -198,7 +200,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f0f5f0] text-[#588068]"><FileText size={18}/></div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-[#33463a]">{doc.original_filename}</p>
-                  <p className="mt-1 text-[10px] text-[#8a958d]">{kindLabels[doc.kind]} · {formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}{doc.vendor_name ? " · "+doc.vendor_name : ""}{doc.total_amount !== null && doc.currency ? " · "+formatMoneyUnits(toMoneyUnits(doc.total_amount),doc.currency) : ""}</p>
+                  <p className="mt-1 text-[10px] text-[#8a958d]">{kindLabels[doc.kind]} · {formatBytes(doc.size_bytes)} · {doc.document_date??new Date(doc.created_at).toLocaleDateString()}{doc.vendor_name ? " · "+doc.vendor_name : ""}{doc.total_amount !== null && doc.currency ? " · "+formatMoneyUnits(toMoneyUnits(doc.total_amount),doc.currency) : ""}</p>
                   {doc.extraction_status === "failed" && doc.extraction_error && <p className="mt-1 text-[10px] text-[#a26d65]">{doc.extraction_error}</p>}
                 </div>
                 <span className="hidden rounded-lg bg-[#fff7e8] px-2 py-1 text-[9px] font-semibold text-[#98743b] sm:inline">{doc.review_status === "needs_review" ? "Needs review" : doc.review_status}</span>
@@ -222,7 +224,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] text-[#89948c]">Nothing is marked verified by this extraction.</p>{canEdit&&!linked.has(doc.id)&&<button onClick={()=>addToLedger(doc)} className="h-9 rounded-xl bg-[#2f765b] px-4 text-[10px] font-semibold text-white hover:bg-[#245f48]">Add {extractedRows.length ? extractedRows.length+" draft transactions" : "draft transaction"} to ledger</button>}</div>
               </div>}
             </div>;
-          })}</div> : <div className="flex flex-col items-center px-6 py-14 text-center"><FolderOpen size={27} className="mb-3 text-[#9aaca0]"/><p className="text-sm font-semibold text-[#53645a]">{query ? "No matching documents" : "Your vault is ready"}</p><p className="mt-1 text-xs text-[#98a39b]">{query ? "Try another filename or search term." : "Upload your first receipt, invoice or statement to get started."}</p></div>}
+          })}</div> : <div className="flex flex-col items-center px-6 py-14 text-center"><FolderOpen size={27} className="mb-3 text-[#9aaca0]"/><p className="text-sm font-semibold text-[#53645a]">{query || kindFilter!=="all" || monthFilter ? "No matching documents" : "Your vault is ready"}</p><p className="mt-1 text-xs text-[#98a39b]">{query || kindFilter!=="all" || monthFilter ? "Adjust your search or filters." : "Upload your first receipt, invoice or statement to get started."}</p></div>}
         </section>
         <p className="mt-5 text-center text-[10px] leading-5 text-[#98a39b]">Original files are stored separately from your email or device. Clicking Extract sends that selected file to your configured Gemini provider for processing. Extracted financial details still require review before they are used in reports.</p>
       </div>
