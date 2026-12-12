@@ -80,3 +80,5 @@ Suggested entities:
 
 - Project close report generation creates a versioned PDF in private document storage, linked to a project_reports record.
 - Bank-statement extraction can return individual candidate rows; these become unverified ledger drafts linked to the original statement, never automatically verified.
+
+- Workspace invitations are created through a server route using Supabase Auth admin invitation. Acceptance is verified against the signed-in email and invitation status in a security-definer RPC; revoked/expired invitations cannot add membership.
