@@ -23,7 +23,8 @@ Generate a 32-byte encryption key and base64-encode it, for example with `openss
 
 ## What sync currently does
 - Searches recent Gmail messages for financial keywords (up to 40 messages per sync).
-- Stores basic sender/subject/date/snippet metadata for review.
+- Stores sender/subject/date/snippet and plain-text email body evidence for review.
+- Saves meaningful email bodies as private searchable text documents, which can also be sent through the AI extraction workflow.
 - Imports supported PDF, JPEG, PNG, WebP, CSV and Excel attachments (up to 25 MiB each) into Billora's private document bucket.
 - Uses SHA-256 and Gmail source references to skip duplicate attachments.
 - Does not yet create ledger transactions or parse amounts. Imported records remain unverified until extraction and human review are implemented.
