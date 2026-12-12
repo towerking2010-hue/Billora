@@ -1,0 +1,124 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
+import { ArrowDownToLine, FileText, FolderOpen, Search, ShieldCheck, Upload, X } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+
+export type VaultDocument = {
+  id: string;
+  original_filename: string;
+  kind: "receipt" | "invoice" | "bank_statement" | "bill" | "contract" | "other";
+  mime_type: string;
+  size_bytes: number;
+  sha256: string | null;
+  created_at: string;
+  review_status: "needs_review" | "verified" | "rejected";
+  vendor_name: string | null;
+  total_amount: number | null;
+  currency: string | null;
+  storage_path: string;
+};
+
+const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"]);
+const kindLabels: Record<VaultDocument["kind"], string> = { receipt: "Receipt", invoice: "Invoice", bank_statement: "Bank statement", bill: "Bill", contract: "Contract", other: "Other" };
+
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function DocumentVault({ workspaceId, initialDocuments }: { workspaceId: string; initialDocuments: VaultDocument[] }) {
+  const [documents, setDocuments] = useState(initialDocuments);
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<VaultDocument["kind"]>("other");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const filtered = useMemo(() => documents.filter((doc) => doc.original_filename.toLowerCase().includes(query.toLowerCase()) || (doc.vendor_name ?? "").toLowerCase().includes(query.toLowerCase())), [documents, query]);
+
+  async function upload(file?: File) {
+    if (!file) return;
+    if (!allowedTypes.has(file.type)) { setMessage("That file type is not supported. Upload a PDF, image, CSV or Excel file."); return; }
+    if (file.size <= 0 || file.size > 25 * 1024 * 1024) { setMessage("Files must be between 1 byte and 25 MB."); return; }
+    setBusy(true);
+    setMessage("");
+    const supabase = createClient();
+    const extension = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) : "file";
+    const id = crypto.randomUUID();
+    const storagePath = `${workspaceId}/${id}.${extension || "file"}`;
+    try {
+      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      const { error: uploadError } = await supabase.storage.from("billora-documents").upload(storagePath, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error("Your session expired. Sign in and try again.");
+      const { data, error } = await supabase.from("documents").insert({
+        workspace_id: workspaceId,
+        uploaded_by: authData.user.id,
+        kind,
+        original_filename: file.name,
+        storage_path: storagePath,
+        mime_type: file.type,
+        size_bytes: file.size,
+        sha256,
+        source_type: "upload",
+        review_status: "needs_review",
+      }).select("id, original_filename, kind, mime_type, size_bytes, sha256, created_at, review_status, vendor_name, total_amount, currency, storage_path").single();
+      if (error) {
+        await supabase.storage.from("billora-documents").remove([storagePath]);
+        throw error;
+      }
+      setDocuments((current) => [data as VaultDocument, ...current]);
+      setMessage("Document stored securely in your workspace.");
+      if (inputRef.current) inputRef.current.value = "";
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Upload failed. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function download(doc: VaultDocument) {
+    const supabase = createClient();
+    const { data, error } = await supabase.storage.from("billora-documents").createSignedUrl(doc.storage_path, 60);
+    if (error || !data?.signedUrl) { setMessage("Could not create a secure download link. Check your access and try again."); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f6f8f5]">
+      <header className="flex items-center justify-between border-b border-[#e8ede8] bg-white px-5 py-4 md:px-9">
+        <Link href="/" className="flex items-center gap-3 text-lg font-semibold tracking-tight text-[#183b2c]"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#e6f1e9] text-[#2f765b]">B</span>billora</Link>
+        <Link href="/" className="text-xs font-semibold text-[#47775a] hover:underline">← Overview</Link>
+      </header>
+      <div className="mx-auto max-w-6xl px-5 py-8 md:px-9 md:py-12">
+        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div><p className="mb-2 text-[11px] font-bold uppercase tracking-[.18em] text-[#6c8b75]">YOUR PRIVATE ARCHIVE</p><h1 className="text-3xl font-semibold tracking-tight text-[#1c2b23]">Document vault</h1><p className="mt-2 text-sm text-[#7d8981]">Keep receipts, invoices and statements together — searchable whenever you need them.</p></div>
+          <div className="flex items-center gap-2 rounded-xl border border-[#dfe9df] bg-white px-3 py-2 text-[11px] text-[#54725d]"><ShieldCheck size={15}/> Private workspace storage</div>
+        </div>
+        <section className="mb-6 rounded-2xl border border-dashed border-[#b9cdbd] bg-white p-6 md:p-8">
+          <div className="mx-auto flex max-w-xl flex-col items-center text-center">
+            <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[#edf5ee] text-[#438263]"><Upload size={21}/></div>
+            <h2 className="text-base font-semibold text-[#26382d]">Add a document to your vault</h2>
+            <p className="mt-1 text-xs leading-5 text-[#87938a]">PDF, JPG, PNG, WebP, CSV or Excel · up to 25 MB per file</p>
+            <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+              <select value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
+              <button onClick={() => inputRef.current?.click()} disabled={busy} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose file"}</button>
+              <input ref={inputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xls,.xlsx" className="hidden" onChange={(e) => upload(e.target.files?.[0])}/>
+            </div>
+          </div>
+          {message && <p role="status" className="mx-auto mt-4 max-w-xl rounded-xl bg-[#f0f6f0] px-4 py-3 text-center text-xs text-[#45684f]">{message}</p>}
+        </section>
+        <section className="overflow-hidden rounded-2xl border border-[#e8ede8] bg-white">
+          <div className="flex flex-col justify-between gap-3 border-b border-[#edf0ec] p-4 sm:flex-row sm:items-center md:px-5">
+            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{documents.length} {documents.length === 1 ? "file" : "files"} in this workspace</p></div>
+            <label className="flex h-9 items-center gap-2 rounded-xl border border-[#e5ebe4] px-3 text-[#8a958d]"><Search size={14}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search documents…" className="w-48 bg-transparent text-xs text-[#34483c] outline-none placeholder:text-[#a3aca6]"/></label>
+          </div>
+          {filtered.length ? <div className="divide-y divide-[#f0f2ef]">{filtered.map((doc) => <div key={doc.id} className="flex items-center gap-3 px-4 py-4 md:px-5"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f0f5f0] text-[#588068]"><FileText size={18}/></div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-[#33463a]">{doc.original_filename}</p><p className="mt-1 text-[10px] text-[#8a958d]">{kindLabels[doc.kind]} · {formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}</p></div><span className="hidden rounded-lg bg-[#fff7e8] px-2 py-1 text-[9px] font-semibold text-[#98743b] sm:inline">{doc.review_status === "needs_review" ? "Needs review" : doc.review_status}</span><button onClick={() => download(doc)} aria-label={`Download ${doc.original_filename}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><ArrowDownToLine size={16}/></button></div>)}</div> : <div className="flex flex-col items-center px-6 py-14 text-center"><FolderOpen size={27} className="mb-3 text-[#9aaca0]"/><p className="text-sm font-semibold text-[#53645a]">{query ? "No matching documents" : "Your vault is ready"}</p><p className="mt-1 text-xs text-[#98a39b]">{query ? "Try another filename or search term." : "Upload your first receipt, invoice or statement to get started."}</p></div>}
+        </section>
+        <p className="mt-5 text-center text-[10px] leading-5 text-[#98a39b]">Original files are stored separately from your email or device. Extracted financial details still require review before they are used in reports.</p>
+      </div>
+    </main>
+  );
+}
