@@ -50,33 +50,14 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     if (file.size <= 0 || file.size > 25 * 1024 * 1024) { setMessage("Files must be between 1 byte and 25 MB."); return; }
     setBusy(true);
     setMessage("");
-    const supabase = createClient();
-    const extension = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) : "file";
-    const id = crypto.randomUUID();
-    const storagePath = `${workspaceId}/${id}.${extension || "file"}`;
     try {
-      const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-      const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
-      const { error: uploadError } = await supabase.storage.from("billora-documents").upload(storagePath, file, { contentType: file.type, upsert: false });
-      if (uploadError) throw uploadError;
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData.user) throw new Error("Your session expired. Sign in and try again.");
-      const { data, error } = await supabase.from("documents").insert({
-        workspace_id: workspaceId,
-        uploaded_by: authData.user.id,
-        kind,
-        original_filename: file.name,
-        storage_path: storagePath,
-        mime_type: file.type,
-        size_bytes: file.size,
-        sha256,
-        source_type: "upload",
-        review_status: "needs_review",
-      }).select("id, original_filename, kind, mime_type, size_bytes, sha256, created_at, review_status, vendor_name, total_amount, currency, storage_path").single();
-      if (error) {
-        await supabase.storage.from("billora-documents").remove([storagePath]);
-        throw error;
-      }
+      const form = new FormData();
+      form.append("file", file);
+      form.append("kind", kind);
+      const response = await fetch("/api/documents/upload", { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Upload failed.");
+      const data = result.document as VaultDocument;
       setDocuments((current) => [data as VaultDocument, ...current]);
       setMessage("Document stored securely in your workspace.");
       if (inputRef.current) inputRef.current.value = "";
