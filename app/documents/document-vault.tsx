@@ -18,6 +18,7 @@ export type VaultDocument = {
   total_amount: number | null;
   currency: string | null;
   storage_path: string;
+  document_date?: string | null;
   extraction_status?: string;
   extraction_error?: string | null;
   extraction_data?: Record<string, unknown> | null;
