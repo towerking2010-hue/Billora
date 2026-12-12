@@ -9,6 +9,7 @@ export async function GET(request:Request) {
  if(!user)return NextResponse.redirect(new URL("/login",request.url));
  const workspace=await getCurrentWorkspace(supabase,user.id);
  if(!workspace)return NextResponse.redirect(new URL("/email?error=no_workspace",request.url));
+ if(!["owner","admin"].includes(workspace.role))return NextResponse.redirect(new URL("/email?error=admin_required",request.url));
  const clientId=process.env.GOOGLE_CLIENT_ID;const redirectUri=process.env.GOOGLE_REDIRECT_URI;
  if(!clientId||!redirectUri)return NextResponse.redirect(new URL("/email?error=google_not_configured",request.url));
  const state=randomBytes(32).toString("hex");
