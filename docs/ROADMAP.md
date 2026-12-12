@@ -5,14 +5,20 @@
 - [x] Add initial responsive dashboard shell
 - [x] Establish visual design tokens
 - [x] Document product scope and architecture
-- [ ] Add CI build/typecheck workflow
+- [x] Add CI build/typecheck workflow
 - [ ] Run a clean install and production build
 
 ## Phase 1 — Real application foundation
-- [ ] Configure Supabase project and environment validation
-- [ ] Authentication, onboarding and workspace creation
-- [ ] PostgreSQL schema and tenant isolation/RLS
-- [ ] User profile, settings and secure session handling
+- [x] Add Supabase client/session foundation and environment template
+- [ ] Configure a real Supabase project and verify environment
+- [x] Add email/password sign-up, sign-in and password-reset request UI
+- [x] Add automatic personal workspace creation on user registration
+- [ ] Verify email confirmation and full auth flow against a configured Supabase project
+- [ ] Business workspace creation and invitation flow
+- [x] Add initial PostgreSQL schema and workspace-scoped RLS policies
+- [ ] Run migration and test tenant isolation against a live Supabase project
+- [x] Add secure SSR session refresh and profile foundation
+- [ ] Profile editing, settings and production session review
 - [ ] Error handling, empty states and accessibility
 
 ## Phase 2 — Document vault
