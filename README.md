@@ -39,6 +39,8 @@ Setup guides:
 - [Product specification](docs/PRODUCT_SPEC.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Delivery roadmap](docs/ROADMAP.md)
+- [Privacy policy draft](docs/PRIVACY_POLICY_DRAFT.md)
+- [Terms draft](docs/TERMS_DRAFT.md)
 
 ## Important production limitations
 Billora is still an actively developed application, not yet a production-ready financial service. You must configure a real Supabase project and apply migrations in order (0001 through 0015), configure Google OAuth and complete applicable Google verification before public Gmail use, and provide a Gemini API key if AI extraction is wanted. Live tenant-isolation, OAuth, storage, backup/restore and security tests have not yet been run against your own cloud project.
