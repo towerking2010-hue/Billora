@@ -102,7 +102,8 @@ export async function POST(request:Request) {
     attachmentsSaved++;
    }
   }
-  await admin.from("gmail_connections").update(historical?{historical_sync_page_token:nextPageToken,historical_sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}:{sync_page_token:nextPageToken,sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("id",connection.id);
+  const {error:cursorError}=await admin.from("gmail_connections").update(historical?{historical_sync_page_token:nextPageToken,historical_sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}:{sync_page_token:nextPageToken,sync_query:hasMore?gmailQuery:null,last_sync_at:hasMore?connection.last_sync_at:new Date().toISOString(),last_error:null,status:"connected"}).eq("id",connection.id);
+  if(cursorError)throw new Error("Emails were imported, but Billora could not save the Gmail sync cursor. Retry the batch; duplicate detection will protect already imported files.");
   return NextResponse.json({ok:true,emailsImported:imported,attachmentsSaved,duplicates,unsupported,tooLarge,hasMore});
  } catch(error) {
   const message=error instanceof Error?error.message:"Gmail sync failed.";
