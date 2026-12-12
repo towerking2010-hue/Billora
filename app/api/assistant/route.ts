@@ -32,7 +32,7 @@ USER QUESTION:
 ${question}`;
  const model=process.env.GEMINI_MODEL||"gemini-3.8-flash";
  try{
-  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
+  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
   const data=await response.json();if(!response.ok)throw new Error(data.error?.message??"AI provider request failed.");
   const answer=data.candidates?.[0]?.content?.parts?.map((p:{text?:string})=>p.text??"").join("").trim();if(!answer)throw new Error("The assistant returned an empty response.");
   return NextResponse.json({answer,model,contextCounts:{verified:verified.length,pending:context.pending_transactions.length,rejected:context.rejected_transactions.length,documents:context.documents.length,projects:context.projects.length}});
