@@ -80,9 +80,10 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
 
   async function addToLedger(doc: VaultDocument) {
     const extraction = doc.extraction_data as Record<string, unknown> | null;
-    const amount = extraction?.total_amount;
-    const date = extraction?.document_date;
-    const transactionKind = extraction?.transaction_type;
+    if (!extraction) { setMessage("Run extraction first, or enter this transaction manually."); return; }
+    const amount = extraction.total_amount;
+    const date = extraction.document_date;
+    const transactionKind = extraction.transaction_type;
     if (typeof amount !== "string" || !/^\\d+(\\.\\d{1,4})?$/.test(amount) || typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !["income","expense","refund","fee","transfer","adjustment"].includes(String(transactionKind)) || typeof doc.currency !== "string") {
       setMessage("The extraction does not contain a clear amount, date, currency and transaction type. Enter it manually in the ledger."); return;
     }
