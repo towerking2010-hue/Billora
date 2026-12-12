@@ -5,7 +5,7 @@ Last checked: 2026-12-12
 ## Connected production services
 
 - GitHub repository: `towerking2010-hue/Billora`.
-- Supabase project is connected. The production database has the baseline plus migrations through the three AED/Gmail-history migrations applied after `0020_restore_authenticated_table_grants` (23 recorded migrations in total, including the baseline outside this list).
+- Supabase project is connected. The production database has the baseline plus migrations through the three AED/Gmail-history migrations applied after `0020_restore_authenticated_table_grants` (22 recorded migration entries in total, including the baseline outside this list).
 - Vercel production deployment is Ready on `main`, commit `ef10a0a7a2a29c6c764be4b557bf00ae237ea5b5`. GitHub Actions CI run #378 for that commit completed successfully.
 - The configured production environment includes the Supabase, Gmail OAuth/token-encryption, Gemini and app URL variables. Secret values must remain in the provider; never copy them into this file, GitHub, or chat.
 - Workspace default currency is AED.
