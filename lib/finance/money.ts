@@ -16,7 +16,7 @@ export function formatMoneyUnits(value: bigint, currency: string): string {
   const whole = absolute / SCALE;
   const fractionRaw = (absolute % SCALE).toString().padStart(4, "0");
   const fractionTrimmed = fractionRaw.replace(/0+$/, "");
-  const defaults = new Intl.NumberFormat(undefined, { style: "currency", currency }).resolvedOptions().minimumFractionDigits;
+  const defaults = new Intl.NumberFormat(undefined, { style: "currency", currency }).resolvedOptions().minimumFractionDigits ?? 2;
   const digits = Math.max(defaults, fractionTrimmed.length);
   const currencyFormatter = new Intl.NumberFormat(undefined, {
     style: "currency",
