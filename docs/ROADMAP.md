@@ -46,17 +46,19 @@
 - [x] Exact duplicate-candidate flags for matching date, amount, currency and description before verification
 - [ ] Broader fuzzy duplicate matching and correction workflow
 
-## Phase 4 — Gmail
-- [x] Google Cloud OAuth setup guide
-- [x] OAuth callback, state cookie validation and AES-256-GCM refresh-token encryption
-- [x] Gmail connection status and disconnect
-- [x] Gmail read-only search and message metadata import
-- [x] Attachment retrieval, checksum dedupe and manual sync
-- [x] Incremental cursor-based sync with persisted pagination cursor
-- [x] Separate resumable historical Gmail search with optional date range and no default age cutoff
-- [x] Import email body evidence and supported attachments into private storage with exact duplicate checks
-- [x] Basic last-sync/error status and user controls
-- [x] User-selectable historical Gmail date-range controls in the connection UI
+## Phase 4 — Email ingestion (paused)
+- [ ] Automatic Gmail OAuth and mailbox scanning paused; do not present this as an available workflow
+- [x] Manual upload of email-downloaded PDF attachments through the document vault
+- [ ] Google Cloud OAuth setup guide
+- [ ] OAuth callback, state cookie validation and AES-256-GCM refresh-token encryption (retained in repository for possible future reactivation)
+- [ ] Gmail connection status and disconnect (hidden while integration is paused)
+- [ ] Gmail read-only search and message metadata import (paused)
+- [ ] Attachment retrieval, checksum dedupe and manual sync (paused)
+- [ ] Incremental cursor-based sync with persisted pagination cursor (paused)
+- [ ] Separate resumable historical Gmail search with optional date range and no default age cutoff (paused)
+- [ ] Import email body evidence and supported attachments into private storage with exact duplicate checks (paused)
+- [ ] Basic last-sync/error status and user controls (paused)
+- [ ] User-selectable historical Gmail date-range controls in the connection UI (paused)
 - [ ] Durable retry queue, quota backoff and detailed sync logs
 - [ ] Google OAuth verification requirements completed before public Gmail launch
 
