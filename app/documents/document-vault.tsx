@@ -26,7 +26,7 @@ export type VaultDocument = {
   extraction_data?: Record<string, unknown> | null;
 };
 
-const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"]);
+const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "text/csv", "text/plain", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"]);
 const kindLabels: Record<VaultDocument["kind"], string> = { receipt: "Receipt", invoice: "Invoice", bank_statement: "Bank statement", bill: "Bill", contract: "Contract", other: "Other" };
 
 function formatBytes(bytes: number) {
@@ -178,13 +178,13 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           <div className="mx-auto flex max-w-xl flex-col items-center text-center">
             <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[#edf5ee] text-[#438263]"><Upload size={21}/></div>
             <h2 className="text-base font-semibold text-[#26382d]">Upload financial documents</h2>
-            <p className="mt-1 text-xs leading-5 text-[#87938a]">PDF, JPG, PNG, WebP, CSV or Excel · up to 25 MB per file</p>
+            <p className="mt-1 text-xs leading-5 text-[#87938a]">PDF, JPG, PNG, WebP, CSV, TXT email exports or Excel · up to 25 MB per file</p>
             <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <select disabled={!canEdit} value={projectId} onChange={e=>setProjectId(e.target.value)} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="">Company-wide document</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><select disabled={!canEdit} value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
-              <button onClick={() => inputRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose file"}</button>
+              <button onClick={() => inputRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose files"}</button>
               <button onClick={() => cameraRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl border border-[#dfe9df] px-4 text-xs font-semibold text-[#45684f] sm:hidden">Take photo</button>
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => upload(e.target.files?.[0])}/>
-              <input ref={inputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xls,.xlsx" multiple className="hidden" onChange={(e) => uploadMany(Array.from(e.target.files ?? []))}/>
+              <input ref={inputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.txt,.xls,.xlsx" multiple className="hidden" onChange={(e) => uploadMany(Array.from(e.target.files ?? []))}/>
             </div>
           </div>
           {!canEdit&&<p className="mx-auto mt-4 max-w-xl text-center text-[10px] text-[#89948c]">Read-only workspace access. You can search and open documents, but cannot upload, extract or add ledger entries.</p>}
