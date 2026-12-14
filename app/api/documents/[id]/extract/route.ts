@@ -81,7 +81,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   const interactionInput = mime==="text/csv"||mime==="text/plain"
    ? [{type:"text",text:prompt},{type:"text",text:bytes.toString("utf8").slice(0,120000)}]
    : mime==="application/pdf"
-    ? [{type:"document",data:bytes.toString("base64"),mime_type:mime},{type:"text",text:prompt}]
+    ? [{type:"text",text:prompt},{type:"document",data:bytes.toString("base64"),mime_type:mime}]
     : [{type:"image",data:bytes.toString("base64"),mime_type:mime},{type:"text",text:prompt}];
   // Interactions structured output uses standard JSON Schema lowercase types.
   const toJsonSchema=(value:any):any=>{
