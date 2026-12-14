@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createHash,randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspaces/current";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime="nodejs";
 const types:Record<string,string>={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",csv:"text/csv",txt:"text/plain",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",xls:"application/vnd.ms-excel"};
@@ -33,14 +32,13 @@ export async function POST(request:Request){
  if(duplicate)return NextResponse.json({error:"This exact file is already stored in this workspace.",duplicate:duplicate.original_filename},{status:409});
  let projectId:string|null=null;if(requestedProjectId){const {data:project,error:projectError}=await supabase.from("projects").select("id").eq("id",requestedProjectId).eq("workspace_id",workspace.id).maybeSingle();if(projectError||!project)return NextResponse.json({error:"The selected project was not found in this workspace."},{status:400});projectId=project.id;}
  const id=randomUUID();const storagePath=workspace.id+"/"+id+"."+ext;
- // The user is authenticated and workspace role-checked above. Use the server-only
- // service client for this private bucket write; do not rely on the caller's Storage INSERT policy.
- const admin=createAdminClient();
- const {error:storageError}=await admin.storage.from("billora-documents").upload(storagePath,bytes,{contentType:mime,upsert:false});
+ // The user is authenticated and workspace role-checked above. Upload with their
+ // session so the private bucket's workspace-scoped Storage RLS policy authorizes the write.
+ const {error:storageError}=await supabase.storage.from("billora-documents").upload(storagePath,bytes,{contentType:mime,upsert:false});
  if(storageError){console.error("[document-upload] Storage upload failed:",storageError.message);return NextResponse.json({error:"Could not store the file securely: "+storageError.message.slice(0,220)},{status:500});}
  const kinds=["receipt","invoice","bank_statement","bill","contract","other"];
  const selected=kinds.includes(String(requestedKind))?String(requestedKind):kind(file.name);
  const {data:doc,error}=await supabase.from("documents").insert({workspace_id:workspace.id,project_id:projectId,uploaded_by:user.id,kind:selected,original_filename:file.name.slice(0,255),storage_path:storagePath,mime_type:mime,size_bytes:bytes.length,sha256,source_type:"upload",review_status:"needs_review"}).select("id,original_filename,kind,mime_type,size_bytes,sha256,created_at,review_status,vendor_name,total_amount,currency,storage_path,document_date,extraction_status,extraction_error,extraction_data,project_id").single();
- if(error){await admin.storage.from("billora-documents").remove([storagePath]);console.error("[document-upload] Document metadata insert failed:",error.message);return NextResponse.json({error:"File metadata could not be saved: "+error.message.slice(0,220)},{status:500});}
+ if(error){await supabase.storage.from("billora-documents").remove([storagePath]);console.error("[document-upload] Document metadata insert failed:",error.message);return NextResponse.json({error:"File metadata could not be saved: "+error.message.slice(0,220)},{status:500});}
  return NextResponse.json({document:doc});
 }
