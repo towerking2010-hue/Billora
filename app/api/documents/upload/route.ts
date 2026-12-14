@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentWorkspace } from "@/lib/workspaces/current";
 
 export const runtime="nodejs";
-const types:Record<string,string>={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",csv:"text/csv",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",xls:"application/vnd.ms-excel"};
+const types:Record<string,string>={pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",csv:"text/csv",txt:"text/plain",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",xls:"application/vnd.ms-excel"};
 function validContent(ext:string,b:Buffer){
  if(ext==="pdf")return b.subarray(0,5).toString()==="%PDF-";
  if(ext==="jpg"||ext==="jpeg")return b[0]===0xff&&b[1]===0xd8&&b[2]===0xff;
@@ -13,6 +13,7 @@ function validContent(ext:string,b:Buffer){
  if(ext==="webp")return b.subarray(0,4).toString()==="RIFF"&&b.subarray(8,12).toString()==="WEBP";
  if(ext==="xls")return b.subarray(0,8).equals(Buffer.from([0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1]));
  if(ext==="xlsx")return b[0]===0x50&&b[1]===0x4b;
+ if(ext==="txt"){try{new TextDecoder("utf-8",{fatal:true}).decode(b);return !b.includes(0);}catch{return false;}}
  if(ext==="csv"){try{new TextDecoder("utf-8",{fatal:true}).decode(b.subarray(0,Math.min(b.length,65536)));return !b.subarray(0,Math.min(b.length,4096)).includes(0);}catch{return false;}}
  return false;
 }
