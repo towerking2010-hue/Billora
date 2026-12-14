@@ -57,7 +57,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   async function uploadMany(files: File[]) {
     if (!files.length) return;
     setBusy(true); setMessage("");
-    let uploaded: VaultDocument[] = []; let failed: string[] = [];
+    const uploaded: VaultDocument[] = []; const failed: string[] = [];
     try {
       for (const file of files) {
         if (!allowedTypes.has(file.type)) { failed.push(file.name + " (unsupported file type)"); continue; }
