@@ -104,8 +104,8 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           const updated={...doc,kind:extraction.document_type,vendor_name:extraction.vendor_name,document_date:extraction.document_date,total_amount:extraction.total_amount,currency:extraction.currency,extraction_status:"completed",extraction_data:extraction} as VaultDocument;
           setDocuments(old=>old.map(item=>item.id===doc.id?updated:item));
           const rows=Array.isArray(extraction.transactions)?extraction.transactions as Record<string,unknown>[]:[];
-          rows.forEach(row=>{if(typeof row.transaction_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date))months.add(row.transaction_date.slice(0,7));});
-          if(typeof extraction.document_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(extraction.document_date))months.add(extraction.document_date.slice(0,7));
+          if(rows.length){rows.forEach(row=>{if(typeof row.transaction_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date))months.add(row.transaction_date.slice(0,7));});}
+          else if(typeof extraction.document_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(extraction.document_date))months.add(extraction.document_date.slice(0,7));
           await addToLedger(updated);completed++;
         }catch(error){failures.push(doc.original_filename+": "+(error instanceof Error?error.message:"Extraction failed."));}
       }
