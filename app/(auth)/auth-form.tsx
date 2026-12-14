@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, ShieldCheck, FileText, ChartNoAxesCombined, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, FileText, BarChart3, LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Props = { mode: "login" | "signup" };
