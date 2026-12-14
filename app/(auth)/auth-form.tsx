@@ -77,7 +77,7 @@ export function AuthForm({ mode }: Props) {
             <p>One calm place for your documents, transactions and monthly financial picture.</p>
             <div className="auth-benefits">
               <div><span><FileText size={17}/></span><p><strong>Your documents, organised</strong><small>Keep invoices, receipts and statements together.</small></p></div>
-              <div><span><ChartNoAxesCombined size={17}/></span><p><strong>Reports you can understand</strong><small>Build a clearer monthly view from reviewed records.</small></p></div>
+              <div><span><BarChart3 size={17}/></span><p><strong>Reports you can understand</strong><small>Build a clearer monthly view from reviewed records.</small></p></div>
               <div><span><LockKeyhole size={17}/></span><p><strong>Private by design</strong><small>Your workspace is protected by account access.</small></p></div>
             </div>
           </div>
