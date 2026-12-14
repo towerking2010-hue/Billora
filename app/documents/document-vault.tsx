@@ -90,7 +90,34 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     finally { setExtracting(null); }
   }
 
-  async function extractAllPending(){const pending=documents.filter(d=>d.extraction_status!=="completed"&&["application/pdf","image/jpeg","image/png","image/webp","text/csv","text/plain"].includes(d.mime_type));if(!pending.length){setMessage("There are no unprocessed supported documents.");return;}setBulkExtracting(true);let completed=0;try{for(const doc of pending){setMessage("Extracting "+doc.original_filename+" ("+(completed+1)+"/"+pending.length+")");const response=await fetch("/api/documents/"+doc.id+"/extract",{method:"POST"});const result=await response.json();if(!response.ok)throw new Error(doc.original_filename+": "+(result.error??"Extraction failed."));const updated={...doc,kind:result.extraction.document_type,vendor_name:result.extraction.vendor_name,document_date:result.extraction.document_date,total_amount:result.extraction.total_amount,currency:result.extraction.currency,extraction_status:"completed",extraction_data:result.extraction} as VaultDocument;setDocuments(old=>old.map(item=>item.id===doc.id?updated:item));await addToLedger(updated);completed++;}setMessage("Processed "+completed+" documents and created any clear ledger entries as unverified drafts. Review the extracted evidence and verify transactions individually; nothing was verified automatically.");}catch(error){setMessage("Extracted "+completed+" documents before stopping. "+(error instanceof Error?error.message:"Bulk extraction failed."));}finally{setBulkExtracting(false);}}
+  async function extractAllPending(){
+    const pending=documents.filter(d=>d.extraction_status!=="completed"&&["application/pdf","image/jpeg","image/png","image/webp","text/csv","text/plain"].includes(d.mime_type));
+    if(!pending.length){setMessage("There are no unprocessed supported documents.");return;}
+    setBulkExtracting(true);let completed=0;const failures:string[]=[];const months=new Set<string>();
+    try{
+      for(let index=0;index<pending.length;index++){
+        const doc=pending[index];setMessage("Reading "+doc.original_filename+" ("+(index+1)+"/"+pending.length+")");
+        try{
+          const response=await fetch("/api/documents/"+doc.id+"/extract",{method:"POST"});const result=await response.json();
+          if(!response.ok)throw new Error(result.error??"Extraction failed.");
+          const extraction=result.extraction as Record<string,unknown>;
+          const updated={...doc,kind:extraction.document_type,vendor_name:extraction.vendor_name,document_date:extraction.document_date,total_amount:extraction.total_amount,currency:extraction.currency,extraction_status:"completed",extraction_data:extraction} as VaultDocument;
+          setDocuments(old=>old.map(item=>item.id===doc.id?updated:item));
+          const rows=Array.isArray(extraction.transactions)?extraction.transactions as Record<string,unknown>[]:[];
+          rows.forEach(row=>{if(typeof row.transaction_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date))months.add(row.transaction_date.slice(0,7));});
+          if(typeof extraction.document_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(extraction.document_date))months.add(extraction.document_date.slice(0,7));
+          await addToLedger(updated);completed++;
+        }catch(error){failures.push(doc.original_filename+": "+(error instanceof Error?error.message:"Extraction failed."));}
+      }
+      let reportsCreated=0;const orderedMonths=[...months].sort();
+      for(let index=0;index<orderedMonths.length;index++){
+        const reportMonth=orderedMonths[index];setMessage("Creating monthly PDF "+reportMonth+" ("+(index+1)+"/"+orderedMonths.length+")");
+        try{const response=await fetch("/api/reports/pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({month:reportMonth})});const result=await response.json();if(!response.ok)throw new Error(result.error??"Report generation failed.");reportsCreated++;}
+        catch(error){failures.push("Report "+reportMonth+": "+(error instanceof Error?error.message:"PDF generation failed."));}
+      }
+      setMessage("Finished reading "+completed+"/"+pending.length+" documents one by one. Created "+reportsCreated+" monthly PDF report(s). Extracted ledger entries remain unverified drafts until reviewed; only verified transactions count in headline totals."+(failures.length?" Issues: "+failures.slice(0,5).join("; "):""));
+    }finally{setBulkExtracting(false);}
+  }
   async function addToLedger(doc: VaultDocument) {
     const extraction = doc.extraction_data as Record<string, unknown> | null;
     if (!extraction) { setMessage("Run extraction first, or enter this transaction manually."); return; }
@@ -178,7 +205,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           <div className="mx-auto flex max-w-xl flex-col items-center text-center">
             <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[#edf5ee] text-[#438263]"><Upload size={21}/></div>
             <h2 className="text-base font-semibold text-[#26382d]">Upload financial documents</h2>
-            <p className="mt-1 text-xs leading-5 text-[#87938a]">PDF, JPG, PNG, WebP, CSV, TXT email exports or Excel · up to 25 MB per file</p>
+            <p className="mt-1 text-xs leading-5 text-[#87938a]">Upload multiple PDFs or TXT email exports at once · up to 25 MB per file. Then process the batch to create monthly PDF reports.</p>
             <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <select disabled={!canEdit} value={projectId} onChange={e=>setProjectId(e.target.value)} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="">Company-wide document</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><select disabled={!canEdit} value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
               <button onClick={() => inputRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose files"}</button>
@@ -192,7 +219,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
         </section>
         <section className="overflow-hidden rounded-2xl border border-[#e8ede8] bg-white">
           <div className="flex flex-col justify-between gap-3 border-b border-[#edf0ec] p-4 sm:flex-row sm:items-center md:px-5">
-            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{filtered.length} of {documents.length} files shown</p></div>{canEdit&&<button onClick={extractAllPending} disabled={bulkExtracting||Boolean(extracting)} className="h-9 rounded-xl bg-[#2f765b] px-3 text-[10px] font-semibold text-white disabled:opacity-50">{bulkExtracting?"Extracting…":"Extract all pending files"}</button>}
+            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{filtered.length} of {documents.length} files shown</p></div>{canEdit&&<button onClick={extractAllPending} disabled={bulkExtracting||Boolean(extracting)} className="h-9 rounded-xl bg-[#2f765b] px-3 text-[10px] font-semibold text-white disabled:opacity-50">{bulkExtracting?"Processing batch…":"Read all pending & create monthly PDFs"}</button>}
             <div className="flex flex-wrap items-center gap-2"><label className="flex h-9 items-center gap-2 rounded-xl border border-[#e5ebe4] px-3 text-[#8a958d]"><Search size={14}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, vendor, amount…" className="w-40 bg-transparent text-xs text-[#34483c] outline-none placeholder:text-[#a3aca6] sm:w-48"/></label><select aria-label="Filter document type" value={kindFilter} onChange={e=>setKindFilter(e.target.value as "all"|VaultDocument["kind"])} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"><option value="all">All types</option><option value="receipt">Receipts</option><option value="invoice">Invoices</option><option value="bank_statement">Statements</option><option value="bill">Bills</option><option value="contract">Contracts</option><option value="other">Other</option></select><input aria-label="Filter by month" type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"/></div>
           </div>
           {filtered.length ? <div className="divide-y divide-[#f0f2ef]">{filtered.map((doc) => {
