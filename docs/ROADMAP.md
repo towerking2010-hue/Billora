@@ -50,14 +50,14 @@
 - [ ] Automatic Gmail OAuth and mailbox scanning paused; do not present this as an available workflow
 - [x] Manual upload of email-downloaded PDF attachments through the document vault
 - [ ] Google Cloud OAuth setup guide
-- [ ] OAuth callback, state cookie validation and AES-256-GCM refresh-token encryption (retained in repository for possible future reactivation)
-- [ ] Gmail connection status and disconnect (hidden while integration is paused)
-- [ ] Gmail read-only search and message metadata import (paused)
-- [ ] Attachment retrieval, checksum dedupe and manual sync (paused)
-- [ ] Incremental cursor-based sync with persisted pagination cursor (paused)
-- [ ] Separate resumable historical Gmail search with optional date range and no default age cutoff (paused)
-- [ ] Import email body evidence and supported attachments into private storage with exact duplicate checks (paused)
-- [ ] Basic last-sync/error status and user controls (paused)
+- [ ] OAuth callback, state cookie validation and AES-256-GCM refresh-token encryption (API routes removed while paused)
+- [ ] Gmail connection status and disconnect (UI and API routes removed while paused)
+- [ ] Gmail read-only search and message metadata import (API route removed while paused)
+- [ ] Attachment retrieval, checksum dedupe and manual sync (API route removed while paused)
+- [ ] Incremental cursor-based sync with persisted pagination cursor (API route removed while paused)
+- [ ] Separate resumable historical Gmail search with optional date range and no default age cutoff (API route removed while paused)
+- [ ] Import email body evidence and supported attachments into private storage with exact duplicate checks (API route removed while paused)
+- [ ] Basic last-sync/error status and user controls (UI and API routes removed while paused)
 - [ ] User-selectable historical Gmail date-range controls in the connection UI (paused)
 - [ ] Durable retry queue, quota backoff and detailed sync logs
 - [ ] Google OAuth verification requirements completed before public Gmail launch
