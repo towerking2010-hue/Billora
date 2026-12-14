@@ -52,26 +52,28 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const cameraRef = useRef<HTMLInputElement>(null);
   const filtered = useMemo(() => documents.filter((doc) => {const q=query.trim().toLowerCase();const date=(doc.document_date??doc.created_at.slice(0,10)).slice(0,7);const matchesText=!q||doc.original_filename.toLowerCase().includes(q)||(doc.vendor_name??"").toLowerCase().includes(q)||String(doc.total_amount??"").includes(q)||(doc.currency??"").toLowerCase().includes(q);return matchesText&&(kindFilter==="all"||doc.kind===kindFilter)&&(!monthFilter||date===monthFilter);}), [documents, query, kindFilter, monthFilter]);
 
-  async function upload(file?: File) {
-    if (!file) return;
-    if (!allowedTypes.has(file.type)) { setMessage("That file type is not supported. Upload a PDF, image, CSV or Excel file."); return; }
-    if (file.size <= 0 || file.size > 25 * 1024 * 1024) { setMessage("Files must be between 1 byte and 25 MB."); return; }
-    setBusy(true);
-    setMessage("");
+  async function upload(file?: File) { if (file) await uploadMany([file]); }
+
+  async function uploadMany(files: File[]) {
+    if (!files.length) return;
+    setBusy(true); setMessage("");
+    let uploaded: VaultDocument[] = []; let failed: string[] = [];
     try {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("kind", kind);
-      if(projectId)form.append("project_id",projectId);
-      const response = await fetch("/api/documents/upload", { method: "POST", body: form });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Upload failed.");
-      const data = result.document as VaultDocument;
-      setDocuments((current) => [data as VaultDocument, ...current]);
-      setMessage("Document stored securely in your workspace.");
+      for (const file of files) {
+        if (!allowedTypes.has(file.type)) { failed.push(file.name + " (unsupported file type)"); continue; }
+        if (file.size <= 0 || file.size > 25 * 1024 * 1024) { failed.push(file.name + " (must be 1 byte–25 MB)"); continue; }
+        try {
+          const form = new FormData(); form.append("file", file); form.append("kind", kind);
+          if (projectId) form.append("project_id", projectId);
+          const response = await fetch("/api/documents/upload", { method: "POST", body: form });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error ?? "Upload failed.");
+          uploaded.push(result.document as VaultDocument);
+        } catch (error) { failed.push(file.name + " (" + (error instanceof Error ? error.message : "upload failed") + ")"); }
+      }
+      if (uploaded.length) setDocuments(current => [...uploaded, ...current]);
+      setMessage(uploaded.length + " file(s) securely added to your vault." + (failed.length ? " " + failed.length + " file(s) could not be uploaded: " + failed.slice(0, 3).join("; ") : ""));
       if (inputRef.current) inputRef.current.value = "";
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upload failed. Please try again.");
     } finally { setBusy(false); }
   }
 
@@ -169,20 +171,20 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
       </header>
       <div className="mx-auto max-w-6xl px-5 py-8 md:px-9 md:py-12">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div><p className="mb-2 text-[11px] font-bold uppercase tracking-[.18em] text-[#6c8b75]">YOUR PRIVATE ARCHIVE</p><h1 className="text-3xl font-semibold tracking-tight text-[#1c2b23]">Document vault</h1><p className="mt-2 text-sm text-[#7d8981]">Keep receipts, invoices and statements together — searchable whenever you need them.</p></div>
+          <div><p className="mb-2 text-[11px] font-bold uppercase tracking-[.18em] text-[#6c8b75]">YOUR PRIVATE ARCHIVE</p><h1 className="text-3xl font-semibold tracking-tight text-[#1c2b23]">Document vault</h1><p className="mt-2 text-sm text-[#7d8981]">Download financial PDFs and attachments from your email, then upload them here. Billora organises the files and extracts dates and transaction details for your review.</p></div>
           <div className="flex items-center gap-2 rounded-xl border border-[#dfe9df] bg-white px-3 py-2 text-[11px] text-[#54725d]"><ShieldCheck size={15}/> Private workspace storage</div>
         </div>
         <section className="mb-6 rounded-2xl border border-dashed border-[#b9cdbd] bg-white p-6 md:p-8">
           <div className="mx-auto flex max-w-xl flex-col items-center text-center">
             <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[#edf5ee] text-[#438263]"><Upload size={21}/></div>
-            <h2 className="text-base font-semibold text-[#26382d]">Add a document to your vault</h2>
+            <h2 className="text-base font-semibold text-[#26382d]">Upload financial documents</h2>
             <p className="mt-1 text-xs leading-5 text-[#87938a]">PDF, JPG, PNG, WebP, CSV or Excel · up to 25 MB per file</p>
             <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <select disabled={!canEdit} value={projectId} onChange={e=>setProjectId(e.target.value)} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="">Company-wide document</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><select disabled={!canEdit} value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
               <button onClick={() => inputRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose file"}</button>
               <button onClick={() => cameraRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl border border-[#dfe9df] px-4 text-xs font-semibold text-[#45684f] sm:hidden">Take photo</button>
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => upload(e.target.files?.[0])}/>
-              <input ref={inputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xls,.xlsx" className="hidden" onChange={(e) => upload(e.target.files?.[0])}/>
+              <input ref={inputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.csv,.xls,.xlsx" multiple className="hidden" onChange={(e) => uploadMany(Array.from(e.target.files ?? []))}/>
             </div>
           </div>
           {!canEdit&&<p className="mx-auto mt-4 max-w-xl text-center text-[10px] text-[#89948c]">Read-only workspace access. You can search and open documents, but cannot upload, extract or add ledger entries.</p>}
@@ -232,7 +234,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
             </div>;
           })}</div> : <div className="flex flex-col items-center px-6 py-14 text-center"><FolderOpen size={27} className="mb-3 text-[#9aaca0]"/><p className="text-sm font-semibold text-[#53645a]">{query || kindFilter!=="all" || monthFilter ? "No matching documents" : "Your vault is ready"}</p><p className="mt-1 text-xs text-[#98a39b]">{query || kindFilter!=="all" || monthFilter ? "Adjust your search or filters." : "Upload your first receipt, invoice or statement to get started."}</p></div>}
         </section>
-        <p className="mt-5 text-center text-[10px] leading-5 text-[#98a39b]">Original files are stored separately from your email or device. Clicking Extract sends that selected file to your configured Gemini provider for processing. Extracted financial details still require review before they are used in reports.</p>
+        <p className="mt-5 text-center text-[10px] leading-5 text-[#98a39b]">Billora does not access your email inbox. Download the attachments you want to analyse and upload them here. Original files are stored securely in your private workspace. Clicking Extract sends that selected file to your configured Gemini provider for processing. Extracted financial details still require review before they are used in reports.</p>
       </div>
     </main>
   );
