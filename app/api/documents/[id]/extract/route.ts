@@ -83,10 +83,27 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
    mime==="text/csv"||mime==="text/plain"
     ? [{text:prompt},{text:bytes.toString("utf8").slice(0,120000)}]
     : [mediaPart,{text:prompt}];
-  const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",responseSchema:schema,temperature:0}})});
-  const body=await response.json();
+  const requestBody=JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json",responseSchema:schema,temperature:0}});
+  const callGemini=async(selectedModel:string)=>{
+   const result=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent`,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},body:requestBody});
+   const json=await result.json();
+   return {response:result,body:json};
+  };
+  let activeModel=model;
+  let {response,body}=await callGemini(activeModel);
+  // Some Gemini 3.x Flash/Lite deployments reject otherwise valid PDFs during
+  // media ingestion. Retry only that specific PDF parser failure with the
+  // stable 2.5 Flash PDF path; never silently switch models for other errors.
+  const mediaParseFailure=mime==="application/pdf"&&!response.ok&&
+   (String(body.error?.message??"").toLowerCase().includes("file or media data")||
+    String(body.error?.status??"").toUpperCase()==="INVALID_ARGUMENT");
+  if(mediaParseFailure&&activeModel!=="gemini-2.5-flash") {
+   console.warn("[document-extract] Gemini PDF media parser rejected the file; retrying with gemini-2.5-flash.",{documentId:id,primaryModel:activeModel,status:response.status});
+   activeModel="gemini-2.5-flash";
+   ({response,body}=await callGemini(activeModel));
+  }
   if(!response.ok) {
-   console.error("[document-extract] Gemini request failed:", {documentId:id,status:response.status,code:body.error?.code,statusText:body.error?.status,message:body.error?.message});
+   console.error("[document-extract] Gemini request failed:", {documentId:id,model:activeModel,status:response.status,code:body.error?.code,statusText:body.error?.status,message:body.error?.message});
    throw new Error(body.error?.message??`AI provider request failed (HTTP ${response.status}).`);
   }
   const raw=body.candidates?.[0]?.content?.parts?.map((p:{text?:string})=>p.text??"").join("");if(!raw)throw new Error("AI provider returned no extraction result.");
