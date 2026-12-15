@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspaces/current";
-import { extractText, getDocumentProxy } from "unpdf";
+import { extractText } from "unpdf";
 
 export const runtime="nodejs";
 const schema={
