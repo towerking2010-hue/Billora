@@ -44,7 +44,8 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [projectId,setProjectId]=useState("");
   const [busy, setBusy] = useState(false);
   const [extracting, setExtracting] = useState<string | null>(null);
-  const [bulkExtracting,setBulkExtracting]=useState(false);\n  const [generatingReports,setGeneratingReports]=useState(false);
+  const [bulkExtracting,setBulkExtracting]=useState(false);
+  const [generatingReports,setGeneratingReports]=useState(false);
   const [linked, setLinked] = useState(new Set(linkedDocumentIds));
   const [message, setMessage] = useState("");
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -126,7 +127,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
       const supabase=createClient();
       const {data:rows,error}=await supabase.from("financial_transactions").select("transaction_date,currency").eq("workspace_id",workspaceId).eq("currency",baseCurrency).order("transaction_date",{ascending:true}).limit(5000);
       if(error)throw new Error("Could not load ledger months. "+error.message);
-      const months=[...new Set((rows??[]).map(row=>String(row.transaction_date).slice(0,7)).filter(month=>/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)))].sort();
+      const months=[...new Set((rows??[]).map(row=>String(row.transaction_date).slice(0,7)).filter(month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)))].sort();
       if(!months.length){setMessage("No transactions in "+baseCurrency+" are available for monthly reports yet. Check the Transactions page.");return;}
       let completed=0;const failures:string[]=[];
       for(const month of months){
@@ -243,7 +244,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
         </section>
         <section className="overflow-hidden rounded-2xl border border-[#e8ede8] bg-white">
           <div className="flex flex-col justify-between gap-3 border-b border-[#edf0ec] p-4 sm:flex-row sm:items-center md:px-5">
-            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{filtered.length} of {documents.length} files shown</p></div>{canEdit&&<button onClick={extractAllPending} disabled={bulkExtracting||Boolean(extracting)} className="h-9 rounded-xl bg-[#2f765b] px-3 text-[10px] font-semibold text-white disabled:opacity-50">{bulkExtracting?"Processing batch…":"Read all pending & prepare drafts"}</button>}
+            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{filtered.length} of {documents.length} files shown</p></div><div className="flex flex-wrap gap-2">{canEdit&&<button onClick={generateMonthlyReports} disabled={generatingReports||bulkExtracting} className="h-9 rounded-xl border border-[#dfe9df] bg-white px-3 text-[10px] font-semibold text-[#45684f] disabled:opacity-50">{generatingReports?"Generating reports…":"Generate monthly PDFs"}</button>}{canEdit&&<button onClick={extractAllPending} disabled={bulkExtracting||Boolean(extracting)} className="h-9 rounded-xl bg-[#2f765b] px-3 text-[10px] font-semibold text-white disabled:opacity-50">{bulkExtracting?"Processing batch…":"Read all pending & prepare drafts"}</button>}</div>
             <div className="flex flex-wrap items-center gap-2"><label className="flex h-9 items-center gap-2 rounded-xl border border-[#e5ebe4] px-3 text-[#8a958d]"><Search size={14}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, vendor, amount…" className="w-40 bg-transparent text-xs text-[#34483c] outline-none placeholder:text-[#a3aca6] sm:w-48"/></label><select aria-label="Filter document type" value={kindFilter} onChange={e=>setKindFilter(e.target.value as "all"|VaultDocument["kind"])} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"><option value="all">All types</option><option value="receipt">Receipts</option><option value="invoice">Invoices</option><option value="bank_statement">Statements</option><option value="bill">Bills</option><option value="contract">Contracts</option><option value="other">Other</option></select><input aria-label="Filter by month" type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"/></div>
           </div>
           {filtered.length ? <div className="divide-y divide-[#f0f2ef]">{filtered.map((doc) => {
