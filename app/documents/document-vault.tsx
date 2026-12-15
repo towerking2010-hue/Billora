@@ -48,6 +48,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [linked, setLinked] = useState(new Set(linkedDocumentIds));
   const [message, setMessage] = useState("");
   const [reviewing, setReviewing] = useState<string | null>(null);
+  const [pdfPasswords,setPdfPasswords]=useState<Record<string,string>>({});
   const inputRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const filtered = useMemo(() => documents.filter((doc) => {const q=query.trim().toLowerCase();const date=(doc.document_date??doc.created_at.slice(0,10)).slice(0,7);const matchesText=!q||doc.original_filename.toLowerCase().includes(q)||(doc.vendor_name??"").toLowerCase().includes(q)||String(doc.total_amount??"").includes(q)||(doc.currency??"").toLowerCase().includes(q);return matchesText&&(kindFilter==="all"||doc.kind===kindFilter)&&(!monthFilter||date===monthFilter);}), [documents, query, kindFilter, monthFilter]);
@@ -81,14 +82,15 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     } finally { setBusy(false); }
   }
 
-  async function extract(doc: VaultDocument) {
+  async function extract(doc: VaultDocument, password=pdfPasswords[doc.id]??"") {
     setExtracting(doc.id); setMessage("");
     try {
-      const response = await fetch(`/api/documents/${doc.id}/extract`, { method: "POST" });
+      const response = await fetch(`/api/documents/${doc.id}/extract`, { method: "POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password}) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Extraction failed.");
       setDocuments(old => old.map(item => item.id === doc.id ? { ...item, kind: result.extraction.document_type, vendor_name: result.extraction.vendor_name, document_date: result.extraction.document_date, total_amount: result.extraction.total_amount, currency: result.extraction.currency, extraction_status: "completed", extraction_data: result.extraction } as VaultDocument : item));
       setReviewing(doc.id);
+      setPdfPasswords(old=>({...old,[doc.id]:""}));
       setMessage(`Extracted candidate details from ${doc.original_filename}. Check the values, warnings and evidence below before adding draft entries.`);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Extraction failed."); }
     finally { setExtracting(null); }
@@ -102,11 +104,12 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
       for(let index=0;index<pending.length;index++){
         const doc=pending[index];setMessage("Reading "+doc.original_filename+" ("+(index+1)+"/"+pending.length+")");
         try{
-          const response=await fetch("/api/documents/"+doc.id+"/extract",{method:"POST"});const result=await response.json();
+          const response=await fetch("/api/documents/"+doc.id+"/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pdfPasswords[doc.id]??""})});const result=await response.json();
           if(!response.ok)throw new Error(result.error??"Extraction failed.");
           const extraction=result.extraction as Record<string,unknown>;
           const updated={...doc,kind:extraction.document_type,vendor_name:extraction.vendor_name,document_date:extraction.document_date,total_amount:extraction.total_amount,currency:extraction.currency,extraction_status:"completed",extraction_data:extraction} as VaultDocument;
           setDocuments(old=>old.map(item=>item.id===doc.id?updated:item));
+          setPdfPasswords(old=>({...old,[doc.id]:""}));
           await addToLedger(updated);completed++;
         }catch(error){
           const reason=error instanceof Error?error.message:"Extraction failed.";
@@ -247,6 +250,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
                   <button onClick={() => openDocument(doc)} aria-label={`Preview ${doc.original_filename}`} title="Preview" className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><Eye size={15}/></button><button onClick={() => download(doc)} aria-label={`Download ${doc.original_filename}`} title="Download" className="grid h-9 w-9 place-items-center rounded-xl text-[#668271] hover:bg-[#f1f6f1]"><ArrowDownToLine size={16}/></button>
                 </div>
               </div>
+              {canEdit&&doc.mime_type==="application/pdf"&&doc.extraction_status==="failed"&&/password/i.test(doc.extraction_error??"")&&<div className="border-t border-[#edf1ec] bg-[#fffdf7] px-4 py-4 md:px-6"><p className="mb-2 text-xs font-semibold text-[#725a2f]">This PDF needs its opening password</p><div className="flex flex-col gap-2 sm:flex-row"><input type="password" autoComplete="off" value={pdfPasswords[doc.id]??""} onChange={e=>setPdfPasswords(old=>({...old,[doc.id]:e.target.value}))} placeholder="Enter PDF password" className="h-10 min-w-0 flex-1 rounded-lg border border-[#e7dfcb] bg-white px-3 text-sm outline-none focus:border-[#b79a60]"/><button onClick={()=>extract(doc)} disabled={extracting===doc.id||!(pdfPasswords[doc.id]??"").length} className="h-10 rounded-lg bg-[#2f765b] px-4 text-xs font-semibold text-white disabled:opacity-50">{extracting===doc.id?"Unlocking…":"Unlock & extract"}</button></div><p className="mt-2 text-[10px] text-[#8b8069]">The password is sent only for this extraction request. It is not saved in the database.</p></div>}
               {reviewing === doc.id && doc.extraction_status === "completed" && <div className="border-t border-[#edf1ec] bg-[#fbfcfa] px-4 py-5 md:px-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-semibold text-[#33463a]">Extraction review</p><p className="mt-1 text-[10px] text-[#89948c]">AI suggestions only — check the source document before creating ledger entries.</p></div>{confidence !== null && <span className="rounded-lg bg-[#edf5ee] px-2.5 py-1.5 text-[10px] font-semibold text-[#438263]">{confidence}% model confidence</span>}</div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
