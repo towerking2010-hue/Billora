@@ -32,6 +32,8 @@ const validDate=(v:unknown)=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)?
 const validAmount=(v:unknown)=>typeof v==="string"&&/^\d{1,16}(\.\d{1,4})?$/.test(v)?v:null;
 export async function POST(request:Request,context:{params:Promise<{id:string}>}) {
  const {id}=await context.params;
+ const requestBody=await request.json().catch(()=>({}));
+ const pdfPassword=typeof requestBody.password==="string"?requestBody.password:undefined;
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return NextResponse.json({error:"Unauthorized"},{status:401});
  const workspace=await getCurrentWorkspace(supabase,user.id);
  if(!workspace)return NextResponse.json({error:"Workspace not found"},{status:404});
@@ -80,14 +82,9 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   // "empty, corrupted, or malformed" provider errors.
   let extractedPdfText = "";
   if (mime === "application/pdf") {
-   const pdf = await getDocumentProxy(new Uint8Array(bytes));
-   try {
-    const result = await extractText(pdf, { mergePages: false });
-    const pages = Array.isArray(result.text) ? result.text : [result.text];
-    extractedPdfText = pages.map((page, index) => `[PAGE ${index + 1}]\n${page}`).join("\n\n").trim();
-   } finally {
-    await pdf.loadingTask.destroy();
-   }
+   const result = await extractText({data:new Uint8Array(bytes),password:pdfPassword??""},{mergePages:false});
+   const pages = Array.isArray(result.text) ? result.text : [result.text];
+   extractedPdfText = pages.map((page, index) => `[PAGE ${index + 1}]\n${page}`).join("\n\n").trim();
    if (extractedPdfText.replace(/\s/g, "").length < 40) {
     throw new Error("This PDF appears to contain scanned pages rather than selectable text. The file is safely stored, but this document needs OCR before Billora can extract its transactions.");
    }
@@ -151,7 +148,9 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   return NextResponse.json({ok:true,extraction:extracted});
  } catch(error) {
   const message=error instanceof Error?error.message:"Extraction failed.";
-  await supabase.from("documents").update({extraction_status:"failed",extraction_error:message.slice(0,300)}).eq("id",id).eq("workspace_id",workspace.id);
-  return NextResponse.json({error:message},{status:500});
+  const passwordError=!!error&&typeof error==="object"&&((error as {name?:string}).name==="PasswordException"||/password.*(required|incorrect|invalid)|no password given/i.test(message));
+  const safeMessage=passwordError?(pdfPassword?"The PDF password was incorrect. Please check it and try again.":"This PDF is password-protected. Enter its password to continue."):message;
+  await supabase.from("documents").update({extraction_status:"failed",extraction_error:safeMessage.slice(0,300)}).eq("id",id).eq("workspace_id",workspace.id);
+  return NextResponse.json({error:safeMessage,code:passwordError?(pdfPassword?"password_invalid":"password_required"):undefined},{status:passwordError?422:500});
  }
 }
