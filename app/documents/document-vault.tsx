@@ -63,11 +63,15 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
         if (!allowedTypes.has(file.type)) { failed.push(file.name + " (unsupported file type)"); continue; }
         if (file.size <= 0 || file.size > 25 * 1024 * 1024) { failed.push(file.name + " (must be 1 byte–25 MB)"); continue; }
         try {
-          const form = new FormData(); form.append("file", file); form.append("kind", kind);
-          if (projectId) form.append("project_id", projectId);
-          const response = await fetch("/api/documents/upload", { method: "POST", body: form });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error ?? "Upload failed.");
+          const prepare = await fetch("/api/documents/upload", { method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:file.name,mimeType:file.type,size:file.size,kind,projectId}) });
+          const ticket = await prepare.json();
+          if (!prepare.ok) throw new Error(ticket.error ?? "Could not prepare upload.");
+          const storage=createClient().storage.from("billora-documents");
+          const {error:storageError}=await storage.uploadToSignedUrl(ticket.path,ticket.token,file,{contentType:file.type,upsert:false});
+          if(storageError) throw new Error("Secure storage upload failed: "+storageError.message);
+          const complete=await fetch("/api/documents/upload/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ticket.id,path:ticket.path,filename:file.name,mimeType:file.type,size:file.size,kind,projectId})});
+          const result=await complete.json();
+          if(!complete.ok) throw new Error(result.error??"Could not finalize document upload.");
           uploaded.push(result.document as VaultDocument);
         } catch (error) { failed.push(file.name + " (" + (error instanceof Error ? error.message : "upload failed") + ")"); }
       }
@@ -93,7 +97,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   async function extractAllPending(){
     const pending=documents.filter(d=>d.extraction_status!=="completed"&&["application/pdf","image/jpeg","image/png","image/webp","text/csv","text/plain"].includes(d.mime_type));
     if(!pending.length){setMessage("There are no unprocessed supported documents.");return;}
-    setBulkExtracting(true);let completed=0;const failures:string[]=[];const months=new Set<string>();
+    setBulkExtracting(true);let completed=0;const failures:string[]=[];
     try{
       for(let index=0;index<pending.length;index++){
         const doc=pending[index];setMessage("Reading "+doc.original_filename+" ("+(index+1)+"/"+pending.length+")");
@@ -103,19 +107,14 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           const extraction=result.extraction as Record<string,unknown>;
           const updated={...doc,kind:extraction.document_type,vendor_name:extraction.vendor_name,document_date:extraction.document_date,total_amount:extraction.total_amount,currency:extraction.currency,extraction_status:"completed",extraction_data:extraction} as VaultDocument;
           setDocuments(old=>old.map(item=>item.id===doc.id?updated:item));
-          const rows=Array.isArray(extraction.transactions)?extraction.transactions as Record<string,unknown>[]:[];
-          if(rows.length){rows.forEach(row=>{if(typeof row.transaction_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(row.transaction_date))months.add(row.transaction_date.slice(0,7));});}
-          else if(typeof extraction.document_date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(extraction.document_date))months.add(extraction.document_date.slice(0,7));
           await addToLedger(updated);completed++;
-        }catch(error){failures.push(doc.original_filename+": "+(error instanceof Error?error.message:"Extraction failed."));}
+        }catch(error){
+          const reason=error instanceof Error?error.message:"Extraction failed.";
+          failures.push(doc.original_filename+": "+reason);
+          setDocuments(old=>old.map(item=>item.id===doc.id?{...item,extraction_status:"failed",extraction_error:reason}:item));
+        }
       }
-      let reportsCreated=0;const orderedMonths=[...months].sort();
-      for(let index=0;index<orderedMonths.length;index++){
-        const reportMonth=orderedMonths[index];setMessage("Creating monthly PDF "+reportMonth+" ("+(index+1)+"/"+orderedMonths.length+")");
-        try{const response=await fetch("/api/reports/pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({month:reportMonth})});const result=await response.json();if(!response.ok)throw new Error(result.error??"Report generation failed.");reportsCreated++;}
-        catch(error){failures.push("Report "+reportMonth+": "+(error instanceof Error?error.message:"PDF generation failed."));}
-      }
-      setMessage("Finished reading "+completed+"/"+pending.length+" documents one by one. Created "+reportsCreated+" monthly PDF report(s). Extracted ledger entries remain unverified drafts until reviewed; only verified transactions count in headline totals."+(failures.length?" Issues: "+failures.slice(0,5).join("; "):""));
+      setMessage("Finished reading "+completed+"/"+pending.length+" documents. Extracted transactions, where available, were added as unverified drafts. No monthly report was generated because drafts must be reviewed and verified first."+(failures.length?" Failed: "+failures.slice(0,5).join("; "):""));
     }finally{setBulkExtracting(false);}
   }
   async function addToLedger(doc: VaultDocument) {
@@ -145,10 +144,11 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           account_label: null,
           is_internal_transfer: row.kind === "transfer",
           review_status: "needs_review",
+          source_fingerprint: [doc.id,row.transaction_date,String(row.amount),String(row.currency).toUpperCase(),normalize(row.description)].join("|"),
           source_data: { statement_reference: row.reference ?? null, extraction_confidence: extraction.confidence, possible_duplicate_of: match?.id ?? null },
         };
       });
-      const { error } = await supabase.from("financial_transactions").insert(entries);
+      const { error } = await supabase.from("financial_transactions").upsert(entries,{onConflict:"workspace_id,source_fingerprint",ignoreDuplicates:true});
       if (error) { setMessage(error.message); return; }
       const duplicateCount=entries.filter(entry=>typeof entry.source_data.possible_duplicate_of==="string").length;
       setLinked(old => new Set([...old, doc.id]));
@@ -166,7 +166,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     if(matchError){setMessage("Could not check for matching ledger entries. Please try again.");return;}
     const normalize=(value:unknown)=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
     const duplicate=(possibleMatches??[]).find(row=>normalize(row.description)===normalize(description));
-    const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, project_id:doc.project_id??null, kind: transactionKind, transaction_date: date, description, counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review", source_data:{extraction_confidence:extraction.confidence,possible_duplicate_of:duplicate?.id??null} });
+    const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, project_id:doc.project_id??null, kind: transactionKind, transaction_date: date, description, counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review", source_fingerprint:[doc.id,date,String(amount),doc.currency.toUpperCase(),normalize(description)].join("|"), source_data:{extraction_confidence:extraction.confidence,possible_duplicate_of:duplicate?.id??null} });
     if (error) { setMessage(error.message); return; }
     setLinked(old => new Set([...old, doc.id])); setMessage(duplicate?"Draft transaction added and flagged as a possible duplicate. Compare the source records before verifying it.":"Draft transaction added to the ledger. It remains unverified until you review it.");
   }
@@ -219,7 +219,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
         </section>
         <section className="overflow-hidden rounded-2xl border border-[#e8ede8] bg-white">
           <div className="flex flex-col justify-between gap-3 border-b border-[#edf0ec] p-4 sm:flex-row sm:items-center md:px-5">
-            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{filtered.length} of {documents.length} files shown</p></div>{canEdit&&<button onClick={extractAllPending} disabled={bulkExtracting||Boolean(extracting)} className="h-9 rounded-xl bg-[#2f765b] px-3 text-[10px] font-semibold text-white disabled:opacity-50">{bulkExtracting?"Processing batch…":"Read all pending & create monthly PDFs"}</button>}
+            <div><h2 className="text-sm font-semibold text-[#26382d]">Stored documents</h2><p className="mt-1 text-[11px] text-[#89948c]">{filtered.length} of {documents.length} files shown</p></div>{canEdit&&<button onClick={extractAllPending} disabled={bulkExtracting||Boolean(extracting)} className="h-9 rounded-xl bg-[#2f765b] px-3 text-[10px] font-semibold text-white disabled:opacity-50">{bulkExtracting?"Processing batch…":"Read all pending & prepare drafts"}</button>}
             <div className="flex flex-wrap items-center gap-2"><label className="flex h-9 items-center gap-2 rounded-xl border border-[#e5ebe4] px-3 text-[#8a958d]"><Search size={14}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, vendor, amount…" className="w-40 bg-transparent text-xs text-[#34483c] outline-none placeholder:text-[#a3aca6] sm:w-48"/></label><select aria-label="Filter document type" value={kindFilter} onChange={e=>setKindFilter(e.target.value as "all"|VaultDocument["kind"])} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"><option value="all">All types</option><option value="receipt">Receipts</option><option value="invoice">Invoices</option><option value="bank_statement">Statements</option><option value="bill">Bills</option><option value="contract">Contracts</option><option value="other">Other</option></select><input aria-label="Filter by month" type="month" value={monthFilter} onChange={e=>setMonthFilter(e.target.value)} className="h-9 rounded-xl border border-[#e5ebe4] bg-white px-2 text-[10px] text-[#526157]"/></div>
           </div>
           {filtered.length ? <div className="divide-y divide-[#f0f2ef]">{filtered.map((doc) => {
