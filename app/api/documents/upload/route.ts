@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWorkspace } from "@/lib/workspaces/current";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 const mimeByExt: Record<string,string> = {
@@ -31,7 +32,10 @@ export async function POST(request: Request) {
   projectId=project.id;
  }
  const id=randomUUID();const path=workspace.id+"/"+id+"."+ext;
- const {data,error}=await supabase.storage.from("billora-documents").createSignedUploadUrl(path,{upsert:false});
+ // Storage intentionally has no direct browser INSERT policy. Create the
+ // one-file signed token only after checking this user's workspace edit role.
+ const admin=createAdminClient();
+ const {data,error}=await admin.storage.from("billora-documents").createSignedUploadUrl(path,{upsert:false});
  if(error||!data?.token)return NextResponse.json({error:"Could not prepare a secure upload. "+(error?.message??"")},{status:500});
  return NextResponse.json({id,path,token:data.token,kind:["receipt","invoice","bank_statement","bill","contract","other"].includes(body?.kind)?body.kind:"other",projectId});
 }
