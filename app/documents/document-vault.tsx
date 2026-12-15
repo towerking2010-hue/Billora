@@ -63,11 +63,15 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
         if (!allowedTypes.has(file.type)) { failed.push(file.name + " (unsupported file type)"); continue; }
         if (file.size <= 0 || file.size > 25 * 1024 * 1024) { failed.push(file.name + " (must be 1 byte–25 MB)"); continue; }
         try {
-          const form = new FormData(); form.append("file", file); form.append("kind", kind);
-          if (projectId) form.append("project_id", projectId);
-          const response = await fetch("/api/documents/upload", { method: "POST", body: form });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error ?? "Upload failed.");
+          const prepare = await fetch("/api/documents/upload", { method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:file.name,mimeType:file.type,size:file.size,kind,projectId}) });
+          const ticket = await prepare.json();
+          if (!prepare.ok) throw new Error(ticket.error ?? "Could not prepare upload.");
+          const storage=createClient().storage.from("billora-documents");
+          const {error:storageError}=await storage.uploadToSignedUrl(ticket.path,ticket.token,file,{contentType:file.type,upsert:false});
+          if(storageError) throw new Error("Secure storage upload failed: "+storageError.message);
+          const complete=await fetch("/api/documents/upload/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:ticket.id,path:ticket.path,filename:file.name,mimeType:file.type,size:file.size,kind,projectId})});
+          const result=await complete.json();
+          if(!complete.ok) throw new Error(result.error??"Could not finalize document upload.");
           uploaded.push(result.document as VaultDocument);
         } catch (error) { failed.push(file.name + " (" + (error instanceof Error ? error.message : "upload failed") + ")"); }
       }
