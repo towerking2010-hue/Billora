@@ -140,7 +140,8 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           account_label: null,
           is_internal_transfer: row.kind === "transfer",
           review_status: "needs_review",
-          source_fingerprint: [doc.id,row.transaction_date,String(row.amount),String(row.currency).toUpperCase(),normalize(row.description)].join("|"),\n          source_data: { statement_reference: row.reference ?? null, extraction_confidence: extraction.confidence, possible_duplicate_of: match?.id ?? null },
+          source_fingerprint: [doc.id,row.transaction_date,String(row.amount),String(row.currency).toUpperCase(),normalize(row.description)].join("|"),
+          source_data: { statement_reference: row.reference ?? null, extraction_confidence: extraction.confidence, possible_duplicate_of: match?.id ?? null },
         };
       });
       const { error } = await supabase.from("financial_transactions").upsert(entries,{onConflict:"workspace_id,source_fingerprint",ignoreDuplicates:true});
