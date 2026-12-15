@@ -64,7 +64,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   const bytes=Buffer.from(await fileResponse.arrayBuffer());
   const fileContentType=fileResponse.headers.get("content-type")??"unknown";
   if(bytes.length===0)throw new Error("The stored file is empty and cannot be processed.");
-  if(bytes.length>12*1024*1024)throw new Error("AI extraction is limited to 12 MB per file.");
+  if(bytes.length>25*1024*1024)throw new Error("AI extraction is limited to 25 MB per file.");
   // Verify the fetched object is actually a PDF before sending it to Gemini.
   // Storage metadata alone does not guarantee that the downloaded bytes are valid.
   if(mime==="application/pdf") {
