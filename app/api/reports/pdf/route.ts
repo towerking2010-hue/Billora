@@ -28,9 +28,10 @@ export async function POST(request:Request){
  const isDraft=scoped.length===0;
  const totals=scoped.reduce((a,r)=>{if(r.is_internal_transfer||r.kind==="transfer")return a;const amount=units(r.amount);if(r.kind==="income")a.income+=amount;if(r.kind==="expense"||r.kind==="fee")a.expenses+=amount;if(r.kind==="refund")a.expenses-=amount;return a;},{income:0n,expenses:0n});
  const categories=new Map<string,bigint>();scoped.forEach(r=>{if(r.is_internal_transfer||!["expense","fee","refund"].includes(r.kind))return;const name=r.category||"Uncategorized";const amount=units(r.amount)*(r.kind==="refund"?-1n:1n);categories.set(name,(categories.get(name)??0n)+amount);});
- const admin=createAdminClient();const {data:previous,error:previousError}=await admin.from("monthly_reports").select("report_version").eq("workspace_id",workspace.id).eq("period_start",start).eq("period_end",end).eq("currency",workspace.base_currency).order("report_version",{ascending:false}).limit(1);
- if(previousError)return NextResponse.json({error:"Could not determine report version."},{status:500});
- const version=(previous?.[0]?.report_version??0)+1;const filename=`Billora Financial Report ${start} to ${end} v${version}.pdf`;
+ const {data:previous,error:previousError}=await supabase.from("monthly_reports").select("report_version").eq("workspace_id",workspace.id).eq("period_start",start).eq("period_end",end).eq("currency",workspace.base_currency).order("report_version",{ascending:false}).limit(1);
+ if(previousError){console.error("Monthly report version lookup failed:",previousError.code,previousError.message,previousError.details);return NextResponse.json({error:"Could not determine report version. Please retry; if this continues, contact the workspace administrator."},{status:500});}
+ const version=(previous?.[0]?.report_version??0)+1;
+ const admin=createAdminClient();const filename=`Billora Financial Report ${start} to ${end} v${version}.pdf`;
  try{
   const pdf=new jsPDF({unit:"mm",format:"a4"});let y=20;const left=18;const width=174;
   const add=(text:string,size=10,bold=false,color=[42,62,49])=>{pdf.setFont("helvetica",bold?"bold":"normal");pdf.setFontSize(size);pdf.setTextColor(color[0],color[1],color[2]);const lines=pdf.splitTextToSize(text,width);if(y+lines.length*(size*0.45)>278){pdf.addPage();y=20;}pdf.text(lines,left,y);y+=lines.length*(size*0.45)+3;};
