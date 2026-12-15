@@ -35,7 +35,7 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDocumentIds, projects,canEdit }: { workspaceId: string; userId: string; initialDocuments: VaultDocument[]; linkedDocumentIds: string[]; projects:{id:string;name:string}[]; canEdit:boolean }) {
+export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDocumentIds, projects,canEdit,baseCurrency }: { workspaceId: string; userId: string; initialDocuments: VaultDocument[]; linkedDocumentIds: string[]; projects:{id:string;name:string}[]; canEdit:boolean;baseCurrency:string }) {
   const [documents, setDocuments] = useState(initialDocuments);
   const [query, setQuery] = useState("");
   const [kindFilter, setKindFilter] = useState<"all" | VaultDocument["kind"]>("all");
@@ -44,7 +44,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   const [projectId,setProjectId]=useState("");
   const [busy, setBusy] = useState(false);
   const [extracting, setExtracting] = useState<string | null>(null);
-  const [bulkExtracting,setBulkExtracting]=useState(false);
+  const [bulkExtracting,setBulkExtracting]=useState(false);\n  const [generatingReports,setGeneratingReports]=useState(false);
   const [linked, setLinked] = useState(new Set(linkedDocumentIds));
   const [message, setMessage] = useState("");
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -120,6 +120,27 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
       setMessage("Finished reading "+completed+"/"+pending.length+" documents. Extracted transactions, where available, were added as unverified drafts. No monthly report was generated because drafts must be reviewed and verified first."+(failures.length?" Failed: "+failures.slice(0,5).join("; "):""));
     }finally{setBulkExtracting(false);}
   }
+  async function generateMonthlyReports(){
+    setGeneratingReports(true);setMessage("");
+    try{
+      const supabase=createClient();
+      const {data:rows,error}=await supabase.from("financial_transactions").select("transaction_date,currency").eq("workspace_id",workspaceId).eq("currency",baseCurrency).order("transaction_date",{ascending:true}).limit(5000);
+      if(error)throw new Error("Could not load ledger months. "+error.message);
+      const months=[...new Set((rows??[]).map(row=>String(row.transaction_date).slice(0,7)).filter(month=>/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)))].sort();
+      if(!months.length){setMessage("No transactions in "+baseCurrency+" are available for monthly reports yet. Check the Transactions page.");return;}
+      let completed=0;const failures:string[]=[];
+      for(const month of months){
+        setMessage("Generating "+month+" report…");
+        const response=await fetch("/api/reports/pdf",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({month})});
+        const result=await response.json();
+        if(!response.ok){failures.push(month+": "+(result.error??"Report generation failed."));continue;}
+        completed++;
+      }
+      setMessage("Created "+completed+" of "+months.length+" monthly PDF report(s) in "+baseCurrency+"."+ (failures.length?" Issues: "+failures.join("; "):" Open Monthly reports to view the archive."));
+    }catch(error){setMessage(error instanceof Error?error.message:"Could not generate monthly reports.");}
+    finally{setGeneratingReports(false);}
+  }
+
   async function addToLedger(doc: VaultDocument) {
     const extraction = doc.extraction_data as Record<string, unknown> | null;
     if (!extraction) { setMessage("Run extraction first, or enter this transaction manually."); return; }
@@ -208,7 +229,7 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
           <div className="mx-auto flex max-w-xl flex-col items-center text-center">
             <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[#edf5ee] text-[#438263]"><Upload size={21}/></div>
             <h2 className="text-base font-semibold text-[#26382d]">Upload financial documents</h2>
-            <p className="mt-1 text-xs leading-5 text-[#87938a]">Upload multiple PDFs or TXT email exports at once · up to 25 MB per file. Then process the batch to create monthly PDF reports.</p>
+            <p className="mt-1 text-xs leading-5 text-[#87938a]">Upload multiple PDFs or TXT email exports at once · up to 25 MB per file. Extracted transactions are reviewed in the ledger; monthly PDFs can be generated once records are available.</p>
             <div className="mt-4 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <select disabled={!canEdit} value={projectId} onChange={e=>setProjectId(e.target.value)} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="">Company-wide document</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><select disabled={!canEdit} value={kind} onChange={(e) => setKind(e.target.value as VaultDocument["kind"])} className="h-10 rounded-xl border border-[#e3e9e2] bg-white px-3 text-xs text-[#526157] outline-none"><option value="other">Document type</option><option value="receipt">Receipt</option><option value="invoice">Invoice</option><option value="bank_statement">Bank statement</option><option value="bill">Bill</option><option value="contract">Contract</option></select>
               <button onClick={() => inputRef.current?.click()} disabled={busy||!canEdit} className="flex h-10 items-center gap-2 rounded-xl bg-[#2f765b] px-4 text-xs font-semibold text-white hover:bg-[#245f48] disabled:opacity-60"><Upload size={14}/>{busy ? "Uploading…" : "Choose files"}</button>
