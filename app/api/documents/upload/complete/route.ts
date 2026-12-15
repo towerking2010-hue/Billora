@@ -25,7 +25,8 @@ export async function POST(request:Request){
  const id=String(body?.id??"");const filename=String(body?.filename??"").slice(0,255);
  const path=String(body?.path??"");const mime=String(body?.mimeType??"");const size=Number(body?.size);
  const ext=filename.split(".").pop()?.toLowerCase()??"";
- if(!id||!filename||!path.startsWith(workspace.id+"/"+id+".")||!Number.isSafeInteger(size)||size<1||size>25*1024*1024)return NextResponse.json({error:"Invalid upload metadata."},{status:400});
+ const expectedMime:Record<string,string>={pdf:"application/pdf",txt:"text/plain",csv:"text/csv",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"};
+ if(!id||!filename||expectedMime[ext]!==mime||!path.startsWith(workspace.id+"/"+id+".")||!Number.isSafeInteger(size)||size<1||size>25*1024*1024)return NextResponse.json({error:"Invalid upload metadata."},{status:400});
  const admin=createAdminClient();
  const {data:file,error:downloadError}=await admin.storage.from("billora-documents").download(path);
  if(downloadError||!file)return NextResponse.json({error:"The uploaded object could not be verified in private storage."},{status:400});
