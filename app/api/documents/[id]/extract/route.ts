@@ -137,7 +137,7 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
   }
   const raw=typeof interactionBody.output_text==="string"
    ? interactionBody.output_text
-   : (Array.isArray(interactionBody.steps)?interactionBody.steps.filter((step:Record<string,unknown>)=>step.type==="model_output").flatMap((step:Record<string,unknown>)=>Array.isArray(step.content)?step.content:[]).filter((part):part is {type:string;text:string}=>!!part&&typeof part==="object"&&(part as Record<string,unknown>).type==="text"&&typeof (part as Record<string,unknown>).text==="string").map(part=>part.text).join(""):"");
+   : (Array.isArray(interactionBody.steps)?interactionBody.steps.filter((step:Record<string,unknown>)=>step.type==="model_output").flatMap((step:Record<string,unknown>)=>Array.isArray(step.content)?step.content:[]).filter((part:unknown):part is {type:string;text:string}=>!!part&&typeof part==="object"&&(part as Record<string,unknown>).type==="text"&&typeof (part as Record<string,unknown>).text==="string").map((part:{type:string;text:string})=>part.text).join(""):"");
   if(!raw) {
    console.error("[document-extract] Gemini Interactions returned no text output:",{documentId:id,status:interactionBody.status,stepTypes:Array.isArray(interactionBody.steps)?interactionBody.steps.map((step:Record<string,unknown>)=>step.type):[]});
    throw new Error("AI provider returned no extraction result.");
