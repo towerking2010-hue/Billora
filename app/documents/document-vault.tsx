@@ -98,27 +98,35 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
   }
 
   async function extractAllPending(){
-    const pending=documents.filter(d=>d.extraction_status!=="completed"&&["application/pdf","image/jpeg","image/png","image/webp","text/csv","text/plain"].includes(d.mime_type));
-    if(!pending.length){setMessage("There are no unprocessed supported documents.");return;}
-    setBulkExtracting(true);let completed=0;const failures:string[]=[];
+    const supported=["application/pdf","image/jpeg","image/png","image/webp","text/csv","text/plain"];
+    const work=documents.filter(d=>supported.includes(d.mime_type)&&(d.extraction_status!=="completed"||!linked.has(d.id)));
+    if(!work.length){setMessage("All supported documents have already been extracted and linked to the ledger. Review the draft transactions or generate monthly PDFs.");return;}
+    setBulkExtracting(true);let extractedCount=0;let linkedCount=0;const failures:string[]=[];
     try{
-      for(let index=0;index<pending.length;index++){
-        const doc=pending[index];setMessage("Reading "+doc.original_filename+" ("+(index+1)+"/"+pending.length+")");
+      for(let index=0;index<work.length;index++){
+        const doc=work[index];setMessage("Preparing "+doc.original_filename+" ("+(index+1)+"/"+work.length+")");
         try{
-          const response=await fetch("/api/documents/"+doc.id+"/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pdfPasswords[doc.id]??""})});const result=await response.json();
-          if(!response.ok)throw new Error(result.error??"Extraction failed.");
-          const extraction=result.extraction as Record<string,unknown>;
-          const updated={...doc,kind:extraction.document_type,vendor_name:extraction.vendor_name,document_date:extraction.document_date,total_amount:extraction.total_amount,currency:extraction.currency,extraction_status:"completed",extraction_data:extraction} as VaultDocument;
-          setDocuments(old=>old.map(item=>item.id===doc.id?updated:item));
-          setPdfPasswords(old=>({...old,[doc.id]:""}));
-          await addToLedger(updated);completed++;
+          let readyDoc=doc;
+          if(doc.extraction_status!=="completed"||!doc.extraction_data){
+            const response=await fetch("/api/documents/"+doc.id+"/extract",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pdfPasswords[doc.id]??""})});
+            const result=await response.json();
+            if(!response.ok)throw new Error(result.error??"Extraction failed.");
+            const extraction=result.extraction as Record<string,unknown>;
+            readyDoc={...doc,kind:extraction.document_type,vendor_name:extraction.vendor_name,document_date:extraction.document_date,total_amount:extraction.total_amount,currency:extraction.currency,extraction_status:"completed",extraction_data:extraction} as VaultDocument;
+            setDocuments(old=>old.map(item=>item.id===doc.id?readyDoc:item));
+            setPdfPasswords(old=>({...old,[doc.id]:""}));
+            extractedCount++;
+          }
+          if(!linked.has(doc.id)){
+            const added=await addToLedger(readyDoc);
+            if(!added)throw new Error("Extraction is complete, but its transactions could not be linked. Open Review for details.");
+            linkedCount++;
+          }
         }catch(error){
-          const reason=error instanceof Error?error.message:"Extraction failed.";
-          failures.push(doc.original_filename+": "+reason);
-          setDocuments(old=>old.map(item=>item.id===doc.id?{...item,extraction_status:"failed",extraction_error:reason}:item));
+          failures.push(doc.original_filename+": "+(error instanceof Error?error.message:"Processing failed."));
         }
       }
-      setMessage("Finished reading "+completed+"/"+pending.length+" documents. Extracted transactions, where available, were added as unverified drafts. Use Generate monthly PDFs to create clearly labelled draft reports now, or review and verify transactions first for confirmed totals."+(failures.length?" Failed: "+failures.slice(0,5).join("; "):""));
+      setMessage("Finished preparing "+work.length+" document(s): "+extractedCount+" newly extracted, "+linkedCount+" linked to the ledger as unverified drafts."+(failures.length?" Issues: "+failures.slice(0,5).join("; "):"")+" Review draft entries before verifying them.");
     }finally{setBulkExtracting(false);}
   }
   async function generateMonthlyReports(){
@@ -142,16 +150,16 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
     finally{setGeneratingReports(false);}
   }
 
-  async function addToLedger(doc: VaultDocument) {
+  async function addToLedger(doc: VaultDocument): Promise<boolean> {
     const extraction = doc.extraction_data as Record<string, unknown> | null;
-    if (!extraction) { setMessage("Run extraction first, or enter this transaction manually."); return; }
+    if (!extraction) { setMessage("Run extraction first, or enter this transaction manually."); return false; }
     const supabase = createClient();
     const statementRows = Array.isArray(extraction.transactions) ? extraction.transactions as Record<string, unknown>[] : [];
     if (statementRows.length) {
       const dates=statementRows.map(row=>String(row.transaction_date)).sort();
       const currencies=[...new Set(statementRows.map(row=>String(row.currency)))];
       const {data:existing,error:existingError}=await supabase.from("financial_transactions").select("id,transaction_date,description,amount,currency").eq("workspace_id",workspaceId).gte("transaction_date",dates[0]).lte("transaction_date",dates[dates.length-1]).in("currency",currencies).limit(3000);
-      if(existingError){setMessage("Could not check for matching ledger entries. Please try again.");return;}
+      if(existingError){setMessage("Could not check for matching ledger entries. Please try again.");return false;}
       const normalize=(value:unknown)=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
       const entries = statementRows.map(row => {
         const match=(existing??[]).find(t=>t.transaction_date===row.transaction_date&&t.currency===row.currency&&toMoneyUnits(t.amount)===toMoneyUnits(String(row.amount))&&normalize(t.description)===normalize(row.description));
@@ -174,26 +182,27 @@ export function DocumentVault({ workspaceId, userId, initialDocuments, linkedDoc
         };
       });
       const { error } = await supabase.from("financial_transactions").upsert(entries,{onConflict:"workspace_id,source_fingerprint",ignoreDuplicates:true});
-      if (error) { setMessage(error.message); return; }
+      if (error) { setMessage(error.message); return false; }
       const duplicateCount=entries.filter(entry=>typeof entry.source_data.possible_duplicate_of==="string").length;
       setLinked(old => new Set([...old, doc.id]));
       setMessage(statementRows.length + " draft transactions added from the statement. " + duplicateCount + " possible duplicate(s) were flagged for review. Check each entry before verifying it.");
-      return;
+      return true;
     }
     const amount = extraction.total_amount;
     const date = extraction.document_date;
     const transactionKind = extraction.transaction_type;
     if (typeof amount !== "string" || !/^\d+(\.\d{1,4})?$/.test(amount) || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !["income","expense","refund","fee","transfer","adjustment"].includes(String(transactionKind)) || typeof doc.currency !== "string") {
-      setMessage("The extraction does not contain a clear amount, date, currency and transaction type. Enter it manually in the ledger."); return;
+      setMessage("The extraction does not contain a clear amount, date, currency and transaction type. Enter it manually in the ledger."); return false;
     }
     const description=String(extraction.description || doc.vendor_name || doc.original_filename).slice(0,180);
     const {data:possibleMatches,error:matchError}=await supabase.from("financial_transactions").select("id,description").eq("workspace_id",workspaceId).eq("transaction_date",date).eq("amount",amount).eq("currency",doc.currency).limit(100);
-    if(matchError){setMessage("Could not check for matching ledger entries. Please try again.");return;}
+    if(matchError){setMessage("Could not check for matching ledger entries. Please try again.");return false;}
     const normalize=(value:unknown)=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
     const duplicate=(possibleMatches??[]).find(row=>normalize(row.description)===normalize(description));
     const { error } = await supabase.from("financial_transactions").insert({ workspace_id: workspaceId, created_by: userId, document_id: doc.id, project_id:doc.project_id??null, kind: transactionKind, transaction_date: date, description, counterparty: doc.vendor_name, amount, currency: doc.currency, category: typeof extraction.category === "string" ? extraction.category : null, review_status: "needs_review", source_fingerprint:[doc.id,date,String(amount),doc.currency.toUpperCase(),normalize(description)].join("|"), source_data:{extraction_confidence:extraction.confidence,possible_duplicate_of:duplicate?.id??null} });
-    if (error) { setMessage(error.message); return; }
+    if (error) { setMessage(error.message); return false; }
     setLinked(old => new Set([...old, doc.id])); setMessage(duplicate?"Draft transaction added and flagged as a possible duplicate. Compare the source records before verifying it.":"Draft transaction added to the ledger. It remains unverified until you review it.");
+    return true;
   }
 
   async function markReviewed(doc: VaultDocument) {
